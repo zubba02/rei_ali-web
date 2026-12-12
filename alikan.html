@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#092c3c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>alhi. Night lights of every island in the Maldives</title>
+<meta name="description" content="Night-time light (VIIRS) for every island of the Maldives, month by month: brightness, growth, newly lit islands and atoll totals.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230c3b49'/%3E%3Cpath d='M21 7a9 9 0 1 0 4 13A7 7 0 0 1 21 7Z' fill='none' stroke='%23a3ebe1' stroke-width='2.4'/%3E%3Ccircle cx='12' cy='22' r='1.6' fill='%23f2d675'/%3E%3Ccircle cx='17' cy='24' r='1.2' fill='%23f2d675'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<style>
+/* ==========================================================================
+   Atoll geophysical suite: shared look (raalhu. / vai. / gondu. family)
+   Research Development Office, The Maldives National University
+   ========================================================================== */
+:root{
+ --paper:#eef4f4;--panel:#ffffff;--raise:#f2f7f7;
+ --ink:#102e3b;--ink2:#55717e;--ink3:#8099a2;
+ --line:#d6e3e5;--line2:#e7eff0;
+ --accent:#e0a66b;--accent-soft:#fff0df;
+ --sea:#087e83;--sea-soft:#e2f4f2;
+ --warn:#99591e;--warn-soft:#fff2df;--bad:#c4423a;
+ --mapbg:#badadd;--shadow:0 10px 36px rgba(9,48,57,.11),0 1px 2px rgba(7,49,57,.06);
+ --font:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+ --headfont:'Manrope','DM Sans',system-ui,sans-serif;
+ color-scheme:light;
+}
+:root[data-theme="dark"]{
+ --paper:#091d27;--panel:#102c38;--raise:#183844;--ink:#f2f9f9;--ink2:#b6ccd2;--ink3:#93b0b8;
+ --line:#315260;--line2:#244553;--accent:#f4b980;--accent-soft:#493524;--sea:#6ed9d0;--sea-soft:#193f44;
+ --warn:#ffce8e;--warn-soft:#3d3429;--mapbg:#123841;--shadow:0 12px 35px rgba(0,0,0,.3);color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:400 14px/1.45 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.006em}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--sea)}
+::selection{background:#99e6dd;color:#0b3d46}
+:focus-visible{outline:2px solid #efae6e;outline-offset:3px;border-radius:4px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app{height:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+
+/* --- masthead ----------------------------------------------------------- */
+.bar{position:relative;z-index:1000;display:flex;align-items:center;min-height:87px;padding:15px clamp(17px,2vw,34px);gap:clamp(12px,1.8vw,30px);background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 5px 22px rgba(10,49,60,.035);min-width:0}
+.bar:before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#073c4d 0%,#0aa39f 54%,#eac28e 100%)}
+.brand{display:flex;gap:12px;color:var(--ink);align-items:center;text-decoration:none;flex:none}
+.brand svg{box-sizing:content-box;padding:11px;width:32px;height:32px;background:#0c3b49;border-radius:18px;color:#a3ebe1;stroke-width:2.35;box-shadow:0 5px 12px rgba(4,58,65,.17);fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.brand-lockup{display:flex;flex-direction:column;gap:3px;white-space:nowrap}
+.brand-name{font:800 27px/1 var(--headfont);letter-spacing:-.075em;text-transform:lowercase}
+.brand-stop{color:#14aaa4}
+.brand-kicker{font-size:9px;font-weight:800;letter-spacing:.16em;color:var(--ink3);text-transform:uppercase}
+.brand-sub{display:flex;flex-direction:column;gap:2px;padding-left:16px;border-left:1px solid var(--line);font-size:12.5px;color:var(--ink2);line-height:1.3;max-width:290px}
+.brand-sub b{font-weight:700;color:var(--ink)}
+.brand-sub small{font-size:10.5px;color:var(--ink3)}
+.bar-pick{display:flex;align-items:center;gap:10px;min-width:0;flex:1;flex-wrap:wrap}
+.bar-end{display:flex;align-items:center;gap:9px;flex:none}
+.sel select,.inp{height:41px;max-width:100%;padding:8px 29px 8px 13px;appearance:none;background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%237e95a3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center/12px;color:var(--ink);border:1px solid var(--line);border-radius:11px;font-weight:750;letter-spacing:-.02em}
+.inp{background-image:none;padding:8px 12px;font-weight:600}
+.sel select:hover,.inp:hover{border-color:var(--sea)}
+.sel select option{background:var(--panel);color:var(--ink)}
+.ib{width:39px;height:39px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;color:var(--ink2);flex:none}
+.ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{color:var(--sea);background:var(--sea-soft)}
+.seg{display:flex;gap:2px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--raise)}
+.seg button{padding:7px 12px;border-radius:7px;color:var(--ink2);font-size:12px;font-weight:700;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#0a4a56;color:#fff;box-shadow:0 2px 6px rgba(9,59,69,.14)}
+.tag{border-radius:9px;padding:8px 10px;color:var(--warn);background:var(--warn-soft);border:1px solid rgba(194,141,81,.2);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:800}
+.link{font-size:12px;color:var(--ink2);text-decoration:none;font-weight:650}
+.link:hover{color:var(--sea)}
+.go{height:41px;padding:0 18px;border-radius:11px;background:#0a5560;color:#fff;font-weight:800;letter-spacing:-.01em;box-shadow:0 5px 11px rgba(8,86,95,.22);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.go:hover{background:#067b7c}.go:disabled{opacity:.55;cursor:progress}
+.go svg{width:14px;height:14px;fill:currentColor}
+.status{font-size:11.5px;color:var(--ink2);line-height:1.36;max-width:360px;min-width:0}
+.status.busy{color:var(--sea)}.status.err{color:var(--bad);font-weight:650}
+.status.busy:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* --- stage -------------------------------------------------------------- */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,31vw,470px);gap:12px;padding:12px 14px 12px;background:var(--paper);min-height:0;position:relative;overflow:hidden}
+.stage.wide{grid-template-columns:minmax(0,1fr) clamp(420px,40vw,620px)}
+.mapwrap{position:relative;background:var(--mapbg);border-radius:18px;box-shadow:0 4px 24px rgba(14,51,60,.10);border:1px solid rgba(17,75,87,.13);isolation:isolate;overflow:hidden;min-height:0}
+.mapwrap>#map{position:absolute;inset:0;z-index:0;background:var(--mapbg)}
+.map-index{position:absolute;top:16px;left:58px;z-index:500;display:flex;gap:7px;align-items:center;font-size:9px;letter-spacing:.13em;font-weight:800;border-radius:99px;color:#effffc;background:rgba(5,44,58,.83);backdrop-filter:blur(12px);padding:9px 14px;pointer-events:none;box-shadow:0 3px 15px rgba(10,53,63,.12);text-transform:uppercase;max-width:calc(100% - 130px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-ping{height:7px;width:7px;background:#51d9c4;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 4px rgba(81,217,196,.13)}
+.map-index .sl{color:#7ab0b7}
+.map-helper{position:absolute;right:16px;bottom:24px;z-index:500;display:flex;align-items:center;gap:11px;padding:11px 15px;max-width:290px;border-radius:12px;background:rgba(5,44,58,.83);color:#fff;backdrop-filter:blur(13px);pointer-events:none}
+.map-helper .mh-i{display:grid;place-items:center;width:29px;height:29px;font-size:20px;font-weight:300;border:1px solid rgba(155,235,225,.45);color:#b6f3e9;border-radius:50%;flex:none}
+.map-helper strong,.map-helper small{display:block}.map-helper strong{font-size:12px}.map-helper small{font-size:10px;color:#aad6d9;line-height:1.4;margin-top:1px}
+.legend{position:absolute;left:16px;bottom:24px;z-index:500;padding:12px 15px 10px;background:rgba(250,255,254,.97);border:1px solid rgba(24,79,88,.12);border-radius:13px;width:min(310px,calc(100% - 32px));box-shadow:0 8px 24px rgba(4,35,47,.16);color:#174653;font-size:11px}
+.legend h3{font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;gap:8px}.legend h3 span{font-size:11px;color:#67828b;font-weight:600}
+.legend .rampbar{height:10px;border-radius:9px;margin-top:9px}
+.legend .lticks{display:flex;justify-content:space-between;font-size:10.5px;margin-top:4px;color:#66818a}
+.legend .sw{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}.legend .sw span{display:inline-flex;align-items:center;gap:6px}
+.legend .sw i{width:12px;height:12px;border-radius:3px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.legend p{font-size:10.5px;color:#6d858e;margin-top:6px}
+.leaflet-container{font:inherit;background:var(--mapbg)}
+.leaflet-control-zoom,.leaflet-bar{border:1px solid rgba(24,79,88,.14)!important;border-radius:12px!important;overflow:hidden;box-shadow:0 8px 25px rgba(4,35,47,.16)!important}
+.leaflet-bar a{width:36px!important;height:36px!important;line-height:36px!important;color:#3c6672!important;background:rgba(250,255,254,.96)!important}
+.leaflet-bar a:hover{background:#e5f5f2!important;color:#0b6266!important}
+.leaflet-control-layers{border-radius:12px!important;border:1px solid rgba(24,79,88,.14)!important;box-shadow:0 8px 25px rgba(4,35,47,.16)!important;background:rgba(250,255,254,.97)!important;color:#174653;font-size:12px}
+.leaflet-control-layers-expanded{padding:9px 12px 9px 9px!important}
+.leaflet-popup-content-wrapper{border-radius:12px;background:#082f40;color:#fff;box-shadow:0 8px 24px rgba(3,32,42,.25)}
+.leaflet-popup-tip{background:#082f40}.leaflet-popup-content{margin:11px 14px;font-size:12px;line-height:1.45}
+.leaflet-popup-content b{color:#9cefe3}.leaflet-container a.leaflet-popup-close-button{color:#9cc}
+.leaflet-tooltip{background:#082f40;color:#fff;border:0;border-radius:8px;box-shadow:0 6px 18px rgba(3,32,42,.25);font-size:11.5px;padding:5px 9px}
+.leaflet-tooltip-top:before{border-top-color:#082f40}
+.leaflet-control-attribution{font-size:9.5px!important;background:rgba(255,255,255,.7)!important;border-radius:6px 0 0 0}
+.atoll-label{background:none;border:0;box-shadow:none;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5);padding:0}
+.atoll-label:before{display:none}
+
+/* --- dark reading panel -------------------------------------------------- */
+.panel{--ink:#f0fbfb;--ink2:#a9c9cf;--ink3:#83abb5;--line:rgba(192,230,231,.17);--line2:rgba(192,230,231,.10);--raise:#103b4c;--panel:#082d3d;--sea:#64ded2;--sea-soft:rgba(100,222,210,.10);--accent:#f4b980;--warn:#ffcf91;--warn-soft:rgba(255,190,110,.10);--bad:#ff8f84;
+ background:linear-gradient(160deg,#0c3545,#082b3b 65%,#092f41);color:var(--ink);border:1px solid rgba(134,203,209,.15);border-radius:18px;overflow:hidden;box-shadow:0 6px 25px rgba(9,47,58,.12);position:relative;display:flex;flex-direction:column;min-height:0}
+.panel::before{content:'';position:absolute;pointer-events:none;top:0;left:0;right:0;height:115px;background:radial-gradient(ellipse at 100% 0%,rgba(73,181,176,.20),transparent 60%)}
+.panel-label{z-index:1;position:relative;display:flex;align-items:center;gap:9px;padding:18px 20px 10px;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#85d4cd;text-transform:uppercase}
+.panel-label .cnt{margin-left:auto;color:#779ca6;font-size:10px;letter-spacing:.08em}
+.tabs{z-index:1;position:relative;display:flex;border-bottom:1px solid rgba(218,248,250,.13);padding:0 10px;gap:2px;overflow-x:auto;scrollbar-width:none;flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;padding:11px 8px 12px;font-size:12px;font-weight:700;color:#91b6c0;border-bottom:2px solid transparent;line-height:1.2;transition:.2s ease;white-space:nowrap}
+.tabs button:hover{color:#e1fbf8}
+.tabs button[aria-selected="true"]{color:#e9fffb;border-color:#64ddd0}
+.pane{z-index:1;position:relative;padding:22px 21px 30px;overflow:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#477b84 transparent}
+.pane[hidden]{display:none}
+.pt-head .k{display:block;font-size:9px;color:#68cfc7;letter-spacing:.16em;font-weight:800;margin-bottom:9px;text-transform:uppercase}
+.pt-head h2{font:800 clamp(20px,1.6vw,24px)/1.13 var(--headfont);letter-spacing:-.045em;color:#f4f9f7}
+.pt-head p{color:#98bac5;font-size:11.5px;margin-top:7px;line-height:1.5}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:150px;display:grid;align-items:center;gap:6px;grid-template-columns:minmax(0,1fr) auto;padding:20px 18px 18px;margin:18px 0 14px;border-radius:16px;border:1px solid rgba(125,234,216,.25);background:linear-gradient(135deg,#116476 0%,#0a5365 62%,#0b465b 100%);box-shadow:0 12px 24px rgba(1,22,32,.25)}
+.hero::after{content:'';position:absolute;z-index:-1;right:-52px;top:-75px;width:250px;height:250px;border:1px solid rgba(220,255,247,.13);border-radius:50%;box-shadow:0 0 0 26px rgba(220,255,247,.035),0 0 0 60px rgba(220,255,247,.025),0 0 0 98px rgba(220,255,247,.018)}
+.hero .big{font:800 clamp(44px,4.2vw,64px)/1.03 var(--headfont);letter-spacing:-.07em;color:#fff;white-space:nowrap}
+.hero .big small{font:700 19px var(--headfont);margin-left:6px;color:#b9f3e8;letter-spacing:-.03em}
+.hero .cap{font-size:10.5px;color:#d0e7eb;margin-top:8px;max-width:260px;line-height:1.45}
+.hero .side{text-align:right;font-size:11px;color:#cdeeea;line-height:1.5}
+.hero .side b{display:block;font:800 22px/1.1 var(--headfont);color:#fff;letter-spacing:-.04em}
+.hero.warm{background:linear-gradient(135deg,#7a4a26 0%,#6a3c20 62%,#5b321c 100%);border-color:rgba(255,206,150,.3)}
+.hero.bad{background:linear-gradient(135deg,#7b2b2f 0%,#64232a 62%,#521d25 100%);border-color:rgba(255,160,150,.3)}
+.facts{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:11px}
+.facts.three{grid-template-columns:1fr 1fr 1fr}
+.facts>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;justify-content:space-between;min-width:0;min-height:80px;padding:13px 13px;border:1px solid rgba(193,236,233,.10);border-radius:13px;background:rgba(213,243,239,.045)}
+.facts dt{font-size:10.5px;font-weight:650;color:#9cbcc6;line-height:1.3}
+.facts dd{font:800 21px/1 var(--headfont);letter-spacing:-.04em;color:#f4fbf9;margin:0}
+.facts dd small{font:600 11px var(--font);color:#a4cbd0;margin-left:4px;letter-spacing:0}
+.facts dd.up{color:#ffb38a}.facts dd.down{color:#8fe6da}
+.sub{display:flex;gap:7px;flex-wrap:wrap;align-items:baseline;font-size:13px;font-weight:700;margin:24px 0 11px;color:#e9f6f7}
+.sub span{font-size:10.5px;color:#95b7c3;font-weight:500}
+.chart{position:relative;padding:12px 10px 8px;border-radius:12px;background:rgba(5,35,49,.37);border:1px solid rgba(193,236,233,.10);height:250px}
+.chart.tall{height:320px}.chart.short{height:190px}
+.chart canvas{width:100%!important;height:100%!important}
+.chart .dl{position:absolute;top:6px;right:6px;z-index:2;width:26px;height:26px;border-radius:7px;color:#9fd2d3;display:grid;place-items:center;opacity:.55}
+.chart .dl:hover{opacity:1;background:rgba(103,224,208,.15)}
+.chart .dl svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;margin:10px 2px 0;color:#acc8d0}
+.key span{display:inline-flex;align-items:center;gap:6px}.key i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.note{font-size:11px;line-height:1.6;color:#8fafb8;margin-top:14px}
+.note b{color:#cfe9ec}
+.callout{font-size:11.5px;line-height:1.55;padding:11px 13px;border-radius:11px;background:var(--warn-soft);border:1px solid rgba(255,206,145,.22);color:#ffe2bb;margin-top:12px}
+.callout.ok{background:rgba(100,222,210,.08);border-color:rgba(100,222,210,.25);color:#c9f6ef}
+.callout.bad{background:rgba(255,120,110,.09);border-color:rgba(255,140,130,.28);color:#ffd0ca}
+.empty{color:#bfdbe0;font-size:12.5px;line-height:1.6;padding:26px 6px;text-align:center}
+.empty b{display:block;font:800 18px var(--headfont);color:#effcfb;margin-bottom:6px;letter-spacing:-.03em}
+.acts{display:flex;flex-wrap:wrap;margin-top:16px;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;background:rgba(103,224,208,.09);border:1px solid rgba(103,224,208,.15);color:#b6f5ea;font-size:11.5px;font-weight:700}
+.btn:hover{background:rgba(103,224,208,.16);border-color:rgba(103,224,208,.35)}
+.btn.primary{background:#64ded2;color:#06303c;border-color:#64ded2}
+.btn.primary:hover{background:#86ebe0}
+.btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbl{width:100%;border-collapse:collapse;color:#d3ebef;font-size:11.5px}
+.tbl th{font-size:9px;color:#88aab5;text-transform:uppercase;letter-spacing:.09em;text-align:left;padding:7px 4px;border-bottom:1px solid rgba(183,228,227,.16);font-weight:800;position:sticky;top:0;background:#0a3242;cursor:default}
+.tbl th.s{cursor:pointer}.tbl th.s:hover{color:#dff}
+.tbl td{border-bottom:1px solid rgba(183,228,227,.1);padding:8px 4px;vertical-align:top}
+.tbl td.n,.tbl th.n{text-align:right}
+.tbl tr.c{cursor:pointer}.tbl tr.c:hover td{background:rgba(95,220,210,.08)}
+.tbl tr.on td{background:rgba(95,220,210,.12)}
+.tblwrap{max-height:340px;overflow:auto;border-radius:10px;border:1px solid rgba(193,236,233,.10)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.03em}
+.pill.g{background:rgba(100,222,210,.15);color:#8ff0e2}.pill.r{background:rgba(255,120,110,.16);color:#ffaca3}.pill.y{background:rgba(255,200,120,.15);color:#ffd49a}.pill.b{background:rgba(160,190,255,.15);color:#bcd0ff}
+
+/* form controls inside the dark panel */
+.form{display:grid;gap:15px}
+.fld{display:grid;gap:6px;min-width:0}
+.fld>label,.fld>.lab{font-size:9.5px;font-weight:800;letter-spacing:.13em;color:#85d4cd;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px}
+.fld>label output,.fld>.lab output{color:#f2d1a8;letter-spacing:.02em;font-size:11px;text-transform:none}
+.fld .hint,.form>.hint{font-size:10.5px;color:#88a9b3;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.panel select,.panel input[type=number],.panel input[type=text],.panel input[type=date],.panel textarea{width:100%;min-width:0;height:38px;padding:7px 11px;border-radius:10px;border:1px solid rgba(193,236,233,.18);background:#0a3a4b;color:#effbfb;font-weight:600;font-size:12.5px}
+.panel textarea{height:80px;font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:400}
+.panel select{appearance:none;background:#0a3a4b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%2385d4cd' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center/12px;padding-right:28px}
+.panel select:focus,.panel input:focus{outline:0;border-color:#64ded2;box-shadow:0 0 0 3px rgba(100,222,210,.15)}
+.panel input[type=range]{width:100%;accent-color:#64ded2}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;border:1px solid rgba(193,236,233,.18);font-size:11.5px;font-weight:650;color:#c2dfe3;cursor:pointer;user-select:none}
+.chips input{accent-color:#64ded2;margin:0}
+.chips label:has(input:checked){background:rgba(100,222,210,.13);border-color:rgba(100,222,210,.45);color:#effcfa}
+.chips i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pseg{display:flex;gap:2px;padding:3px;border-radius:10px;border:1px solid rgba(193,236,233,.16);background:rgba(4,30,42,.45)}
+.pseg button{flex:1;padding:7px 8px;border-radius:7px;font-size:11.5px;font-weight:700;color:#9cc2ca;white-space:nowrap}
+.pseg button[aria-pressed="true"]{background:#64ded2;color:#06303c}
+.prog{height:5px;border-radius:9px;background:rgba(193,236,233,.12);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fc1b7,#f2c38f);transition:width .25s}
+.log{font:11px/1.55 ui-monospace,Consolas,monospace;color:#9cc3ca;max-height:150px;overflow:auto;padding:9px 11px;margin-top:10px;border-radius:10px;background:rgba(3,25,35,.5);border:1px solid rgba(193,236,233,.08);white-space:pre-wrap}
+.log .e{color:#ff9d93}.log .ok{color:#8ff0e2}
+.stripes{display:flex;height:64px;border-radius:10px;overflow:hidden;border:1px solid rgba(193,236,233,.12)}
+.stripes i{flex:1;min-width:0}
+.heat{display:grid;gap:1px;font-size:9px;color:#9cc2ca}
+.heat b{font-weight:700}
+.heat span{display:block;height:15px;border-radius:2px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;background:rgba(4,25,34,.55);backdrop-filter:blur(4px);padding:16px}
+.modal[hidden]{display:none}
+.modal .box{background:var(--panel);color:var(--ink);max-width:720px;width:100%;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:28px 30px;box-shadow:0 25px 75px rgba(3,36,47,.28)}
+.modal h2{font:800 26px/1.15 var(--headfont);letter-spacing:-.055em;margin-bottom:10px}
+.modal h3{font:800 15px var(--headfont);letter-spacing:-.03em;margin:18px 0 6px}
+.modal p,.modal li{font-size:13px;color:var(--ink2);line-height:1.6}
+.modal ul{padding-left:18px;margin-top:4px}
+.modal .callout{color:var(--warn);background:var(--warn-soft);border:1px solid var(--line);border-left:4px solid #dc9f63}
+.modal .x{float:right}
+.modal .credit{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:4000;background:#082f40;color:#fff;padding:10px 16px;border-radius:11px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw}
+.toast[hidden]{display:none}.toast.err{background:#7b2b2f}
+
+/* --- responsive --------------------------------------------------------- */
+@media(max-width:1380px){.brand-sub{display:none}.status{max-width:240px}}
+@media(max-width:1110px){
+ .bar{gap:10px}.brand svg{padding:8px;width:29px;height:29px;border-radius:14px}.brand-name{font-size:23px}
+ .stage,.stage.wide{grid-template-columns:minmax(0,1fr) 380px;gap:9px;padding:9px}
+}
+@media(max-width:860px){
+ body{overflow:auto}
+ .app{height:auto;min-height:100dvh;grid-template-rows:auto auto}
+ .bar{padding:10px 12px 11px;gap:8px;min-height:0;flex-wrap:wrap}
+ .brand svg{width:26px;height:26px;padding:7px;border-radius:12px}.brand-name{font-size:22px}.brand-kicker{font-size:7.5px;letter-spacing:.1em}
+ .bar-pick{order:3;flex:1 1 100%;gap:7px}
+ .bar-end{margin-left:auto;gap:6px}.bar-end .ib{width:34px;height:34px}.tag{display:none}
+ .sel select,.inp,.go{height:36px;font-size:12px}
+ .status{max-width:100%;flex:1 1 100%}
+ .stage,.stage.wide{display:flex;flex-direction:column;padding:7px;gap:8px;overflow:visible}
+ .mapwrap{height:58vh;min-height:330px;border-radius:14px;flex:none}
+ .panel{min-height:70vh;border-radius:15px}
+ .pane{overflow:visible}
+ .map-helper{display:none}
+ .legend{bottom:16px;left:9px;max-width:250px;padding:9px 11px 7px}
+ .legend p{display:none}
+ .map-index{left:52px;top:11px;font-size:8px;padding:7px 10px}
+ .facts.three{grid-template-columns:1fr 1fr}
+}
+@media(max-width:450px){
+ .brand-kicker{display:none}.link{display:none}
+ .hero .big{font-size:42px}.row3{grid-template-columns:1fr 1fr}
+}
+@media print{.bar-end,.go,.tabs,.acts,.chart .dl{display:none!important}body{overflow:visible}}
+
+</style>
+<style>
+.drop{border:1.5px dashed rgba(100,222,210,.45);border-radius:14px;padding:18px;text-align:center;color:#b6e7e1;font-size:12.5px;line-height:1.5;cursor:pointer;transition:.2s;background:rgba(100,222,210,.04)}
+.drop:hover,.drop.over{background:rgba(100,222,210,.12);border-color:#64ded2}
+.drop b{display:block;font:800 15px var(--headfont);color:#effcfa;margin-bottom:4px}
+.files{margin-top:10px;font-size:11px;color:#a9c9cf;display:grid;gap:4px}
+.files div{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:8px;background:rgba(213,243,239,.05)}
+.files div span:last-child{color:#f2d1a8;white-space:nowrap}
+.step{display:flex;gap:12px;align-items:flex-start;margin-top:18px}
+.step>i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#64ded2;color:#06303c;font:800 12px var(--headfont);font-style:normal}
+.step>i.done{background:#9bd67c}
+.step>div{flex:1;min-width:0}
+.step h4{font:800 14px var(--headfont);color:#f2fbfa;letter-spacing:-.02em;margin-bottom:6px}
+.layerbar{position:absolute;z-index:600;left:50%;transform:translateX(-50%);bottom:24px;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:13px;background:rgba(5,24,38,.9);backdrop-filter:blur(10px);color:#fff;box-shadow:0 8px 24px rgba(3,32,42,.25);font-size:11.5px}
+.layerbar select{height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0a2a3b;color:#fff;font-weight:700;padding:0 8px;font-size:12px}
+.layerbar button{height:32px;width:32px;border-radius:8px;background:#64ded2;color:#06303c;font-weight:800}
+.layerbar input[type=range]{width:90px;accent-color:#64ded2}
+.layerbar[hidden]{display:none}
+.isl-label{background:none;border:0;box-shadow:none;color:#fff3c4;font-weight:800;font-size:10.5px;text-shadow:0 1px 3px #000,0 0 6px #000;padding:0}
+.isl-label:before{display:none}
+@media(max-width:860px){.layerbar{bottom:12px;left:9px;transform:none;flex-wrap:wrap;max-width:calc(100% - 18px)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="brand" href="#" aria-label="alhi, night lights">
+      <svg viewBox="0 0 32 32"><path d="M21 5a10 10 0 1 0 6 15A8 8 0 0 1 21 5Z"/><circle cx="11" cy="23" r="1.2"/><circle cx="16" cy="25.5" r="1"/><circle cx="7" cy="18" r="1"/></svg>
+      <span class="brand-lockup"><span class="brand-name">alhi<span class="brand-stop">.</span></span><span class="brand-kicker">Night lights / Maldives</span></span>
+    </a>
+    <div class="brand-sub"><b>How brightly each island shines at night.</b><small>Research Development Office, The Maldives National University<br>shuaib.rasheed@mnu.edu.mv</small></div>
+    <div class="bar-pick">
+      <label class="sel"><span class="vh">Island</span><select id="islSel"><option value="">Load data first</option></select></label>
+      <label class="sel"><span class="vh">Time step</span><select id="aggSel"><option value="month">Monthly</option><option value="year" selected>Yearly mean</option></select></label>
+      <p class="status" id="status">Load night-light data to begin (Setup).</p>
+    </div>
+    <div class="bar-end">
+      <button class="ib" id="themeBtn" aria-label="Switch between light and dark"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 6.5 6.5A5 5 0 0 1 8 1.5Z"/></svg></button>
+      <span class="tag">VIIRS · 500 m</span>
+      <button class="link" id="aboutBtn">About</button>
+    </div>
+  </header>
+  <main class="stage wide">
+    <section class="mapwrap">
+      <div id="map"></div>
+      <div class="map-index"><span class="status-ping"></span> Night lights <span class="sl">/</span> <span id="mapDate">no data</span></div>
+      <div class="layerbar" id="layerbar" hidden>
+        <button id="playBtn" title="Play">▶</button>
+        <select id="dateSel"></select>
+        <select id="viewSel"><option value="rad">Radiance</option><option value="isl">Islands only</option><option value="chg">Change</option></select>
+        <input type="range" id="opSel" min="0" max="1" step="0.05" value="0.85" title="Opacity">
+      </div>
+      <div class="legend" id="legend" hidden></div>
+      <div class="map-helper" id="helper"><span class="mh-i">+</span><span><strong>Click an island</strong><small>Circles are sized by the island's total light.</small></span></div>
+    </section>
+    <aside class="panel">
+      <div class="panel-label"><span class="status-ping"></span> Night lights<span class="cnt" id="cnt">–</span></div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="setup" aria-selected="true">Setup</button>
+        <button data-tab="overview">Overview</button>
+        <button data-tab="islands">Islands</button>
+        <button data-tab="island">Island</button>
+        <button data-tab="atolls">Atolls</button>
+        <button data-tab="change">Change</button>
+        <button data-tab="data">Data</button>
+      </nav>
+
+      <div class="pane" id="pane-setup">
+        <div class="pt-head"><span class="k">Data</span><h2>Load islands and night lights</h2><p>Two things are needed: island outlines (GADM) and VIIRS night-light images. Use the files prepared by the <b>alhi_update.py</b> script, or load them by hand below.</p></div>
+        <div class="callout ok" id="preStatus">Looking for prepared data (data/alhi_data.js)…</div>
+
+        <div class="step"><i id="s1">1</i><div><h4>Island outlines</h4>
+          <div class="acts" style="margin-top:0"><button class="btn primary" id="gadmBtn">Download GADM (Maldives)</button><label class="btn" style="cursor:pointer">Open file…<input type="file" id="islFile" accept=".json,.geojson,.zip,.kml" hidden></label></div>
+          <p class="note" style="margin-top:8px">GADM's Maldives layer holds every island as a separate polygon, grouped by atoll. If the download is blocked by your browser, get "Maldives, GeoJSON, level 1" from gadm.org and open it here (.json or .zip). Any polygon GeoJSON of islands works.</p>
+          <div class="acts"><button class="btn" id="osmBtn">Add island names from OpenStreetMap</button></div>
+          <div class="files" id="islInfo"></div></div></div>
+
+        <div class="step"><i id="s2">2</i><div><h4>Night-light images</h4>
+          <div class="drop" id="drop"><b>Drop VIIRS GeoTIFFs here</b>or click to choose. Several files at once make a time series. World-wide files are fine: only the Maldives part is read.<input type="file" id="tifFile" accept=".tif,.tiff" multiple hidden></div>
+          <div class="row2" style="margin-top:10px">
+            <div class="fld"><label>Values in the files</label><select id="scaleSel"><option value="auto">Detect automatically</option><option value="1">Radiance, nW/cm²/sr</option><option value="0.1">Black Marble raw (×0.1)</option></select></div>
+            <div class="fld"><label>Dates from</label><select id="dateMode"><option value="name">File names</option><option value="order">Order picked (ask)</option></select></div>
+          </div>
+          <p class="note">Works with: Earth Observation Group VIIRS monthly (avg_rade9h) and annual (VNL average_masked) GeoTIFFs; NASA Black Marble VNP46A3/A4 exported as GeoTIFF; Google Earth Engine exports. Monthly EOG tiles: the Maldives spans tiles 75N060E and 00N060E, so add both for each month.</p>
+          <div class="files" id="tifInfo"></div></div></div>
+
+        <div class="step"><i id="s3">3</i><div><h4>Settings</h4>
+          <div class="row3">
+            <div class="fld"><label>Island reach <output id="bufOut">0.5 km</output></label><input type="range" id="buf" min="0" max="1.5" step="0.1" value="0.5"><span class="hint">VIIRS pixels are ~460 m: light is counted within this distance of each island (shared pixels go to the nearest island).</span></div>
+            <div class="fld"><label>Background</label><input type="number" id="bg" value="0.5" step="0.1"><span class="hint">nW/cm²/sr. Values below count as dark (sea glow, noise).</span></div>
+            <div class="fld"><label>"Lit" pixel ≥</label><input type="number" id="litT" value="5" step="0.5"><span class="hint">nW/cm²/sr, for counting lit area.</span></div>
+          </div>
+          <button class="btn primary" id="runBtn" style="justify-content:center;padding:12px;width:100%;margin-top:12px">Measure island lights</button>
+          <div class="prog"><i id="prog"></i></div>
+          <div class="log" id="log">Ready.</div></div></div>
+      </div>
+
+      <div class="pane" id="pane-overview" hidden>
+        <div class="empty pe"><b>No results yet</b>Load data in Setup.</div>
+        <div class="pf" hidden>
+          <div class="pt-head"><span class="k" id="ovK"></span><h2>The Maldives at night</h2><p id="ovS"></p></div>
+          <div class="hero" id="ovHero"><div><div class="big" id="ovBig"></div><div class="cap" id="ovCap"></div></div><div class="side" id="ovSide"></div></div>
+          <dl class="facts three" id="ovFacts"></dl>
+          <div class="sub">All islands together <span>sum of lights (SOL), nW/cm²/sr summed over pixels</span></div>
+          <div class="chart"><canvas id="cNat"></canvas></div>
+          <div class="sub">Brightest islands <span id="topSub"></span></div>
+          <div class="chart tall"><canvas id="cTop"></canvas></div>
+          <div class="sub">How light is shared <span>share of national light by island rank (Lorenz curve)</span></div>
+          <div class="chart short"><canvas id="cLor"></canvas></div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-islands" hidden>
+        <div class="empty pe"><b>No results yet</b>Load data in Setup.</div>
+        <div class="pf" hidden>
+          <div class="row2"><div class="fld"><label>Search</label><input type="text" id="q" placeholder="island or atoll"></div><div class="fld"><label>Atoll</label><select id="atFilter"><option value="">All atolls</option></select></div></div>
+          <div class="tblwrap" style="margin-top:12px;max-height:none"><table class="tbl" id="tIsl"></table></div>
+          <p class="note">SOL = sum of lights (radiance summed over the island's pixels). Change and trend compare the first and last dates shown. Click a row to open the island.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-island" hidden>
+        <div class="empty" id="ilEmpty"><b>No island selected</b>Click an island on the map, in the table, or pick one at the top.</div>
+        <div id="il" hidden>
+          <div class="pt-head"><span class="k" id="ilK"></span><h2 id="ilT"></h2><p id="ilS"></p></div>
+          <div class="hero" id="ilHero"><div><div class="big" id="ilBig"></div><div class="cap" id="ilCap"></div></div><div class="side" id="ilSide"></div></div>
+          <dl class="facts three" id="ilFacts"></dl>
+          <div class="row2" style="margin-top:14px"><div class="fld"><label>Compare with</label><select id="cmpSel"><option value="">None</option></select></div><div class="fld"><label>Show</label><select id="ilVar"><option value="sol">Sum of lights</option><option value="mean">Mean radiance</option><option value="max">Brightest pixel</option><option value="lit">Lit area (km²)</option></select></div></div>
+          <div class="chart tall" style="margin-top:10px"><canvas id="cIl"></canvas></div>
+          <div class="sub">Month of year <span>average pattern (tourist seasons, Ramadan, monsoon clouds)</span></div>
+          <div class="chart short"><canvas id="cSeas"></canvas></div>
+          <div class="sub">Rank among islands</div>
+          <div class="chart short"><canvas id="cRank"></canvas></div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-atolls" hidden>
+        <div class="empty pe"><b>No results yet</b>Load data in Setup.</div>
+        <div class="pf" hidden>
+          <div class="sub" style="margin-top:0">Sum of lights by atoll <span id="atSub"></span></div>
+          <div class="chart tall"><canvas id="cAt"></canvas></div>
+          <div class="sub">Atolls through time <span>share of national light</span></div>
+          <div class="chart tall"><canvas id="cAtT"></canvas></div>
+          <div class="tblwrap" style="margin-top:12px"><table class="tbl" id="tAt"></table></div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-change" hidden>
+        <div class="empty pe"><b>No results yet</b>Load data in Setup.</div>
+        <div class="pf" hidden>
+          <div class="row2"><div class="fld"><label>From</label><select id="cA"></select></div><div class="fld"><label>To</label><select id="cB"></select></div></div>
+          <div class="hero" style="margin-top:14px" id="chHero"><div><div class="big" id="chBig"></div><div class="cap" id="chCap"></div></div><div class="side" id="chSide"></div></div>
+          <div class="sub">Newly lit islands <span>dark at the start, lit at the end: new resorts, industry, reclamation</span></div>
+          <div class="tblwrap"><table class="tbl" id="tNew"></table></div>
+          <div class="sub">Largest gains and losses <span>sum of lights</span></div>
+          <div class="chart tall"><canvas id="cGL"></canvas></div>
+          <p class="note">Switch the map to "Change" to colour every island by its change. Year-to-year differences under about 10–20 % are within the noise of VIIRS (clouds, moon, viewing angle), especially for small islands.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-data" hidden>
+        <div class="pt-head"><span class="k">Downloads</span><h2>Numbers and maps</h2></div>
+        <div class="acts" style="flex-direction:column;align-items:stretch">
+          <button class="btn" id="dlWide">Sum of lights, island × date (CSV)</button>
+          <button class="btn" id="dlLong">All statistics, long format (CSV)</button>
+          <button class="btn" id="dlGeo">Islands with latest statistics (GeoJSON)</button>
+          <button class="btn" id="dlPng">Current radiance map (PNG)</button>
+          <button class="btn" id="dlData">Save everything as data/alhi_data.js</button>
+        </div>
+        <p class="note">"Save everything" writes the same file the script makes: put it in a <b>data</b> folder next to alhi.html and the page opens with your results, even by double-clicking (no server needed). Island outlines: GADM 4.1 (gadm.org; free for academic and non-commercial use). Names: © OpenStreetMap contributors. Night lights: NASA Black Marble (VNP46) or Earth Observation Group, Payne Institute, Colorado School of Mines.</p>
+      </div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ==========================================================================
+   Atoll geophysical suite: shared helpers
+   Research Development Office, The Maldives National University
+   ========================================================================== */
+const U = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+    return e;
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : Number(x).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const sfmt = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), d);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ------------------------------------------------------------- storage */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('atoll.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('atoll.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+
+  /* --------------------------------------------------------------- theme */
+  function initTheme(btn) {
+    const root = document.documentElement;
+    let t = store.get('theme', null);
+    if (!t) t = matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const apply = v => { root.dataset.theme = v; store.set('theme', v); document.dispatchEvent(new CustomEvent('themechange', { detail: v })); };
+    apply(t);
+    if (btn) btn.addEventListener('click', () => apply(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  }
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+  /* ---------------------------------------------------------------- tabs */
+  function tabs(container, onChange) {
+    const btns = $$('button[data-tab]', container);
+    const show = name => {
+      btns.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+      $$('.pane', container.parentElement).forEach(p => p.hidden = p.id !== 'pane-' + name);
+      onChange && onChange(name);
+      requestAnimationFrame(() => Object.values(charts).forEach(c => { try { c.resize(); } catch (e) { } }));
+    };
+    btns.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+    return show;
+  }
+  function pseg(el, onChange) {
+    const btns = $$('button', el);
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      onChange && onChange(b.dataset.v);
+    }));
+    return () => (btns.find(b => b.getAttribute('aria-pressed') === 'true') || {}).dataset?.v;
+  }
+
+  /* -------------------------------------------------------------- status */
+  let statusEl = null;
+  function status(msg, kind = '') {
+    statusEl = statusEl || $('#status');
+    if (!statusEl) return;
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  let toastT;
+  function toast(msg, err) {
+    let t = $('#toast');
+    if (!t) { t = h('div', { id: 'toast', class: 'toast', role: 'status' }); document.body.append(t); }
+    t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 6500 : 3200);
+  }
+
+  /* --------------------------------------------------------------- fetch */
+  const cache = new Map();
+  async function getJSON(url, { timeout = 45000, retries = 2, useCache = true } = {}) {
+    if (useCache && cache.has(url)) return cache.get(url);
+    let lastErr;
+    for (let a = 0; a <= retries; a++) {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
+      try {
+        const r = await fetch(url, { signal: ctl.signal });
+        clearTimeout(tm);
+        if (!r.ok) {
+          let reason = '';
+          try { const j = await r.json(); reason = j.reason || j.error || j.message || ''; } catch (e) { }
+          const err = new Error(`HTTP ${r.status}${reason ? ': ' + reason : ''}`); err.status = r.status;
+          if (r.status === 400 || r.status === 404) throw err;
+          lastErr = err;
+        } else {
+          const j = await r.json();
+          if (useCache) cache.set(url, j);
+          return j;
+        }
+      } catch (e) {
+        clearTimeout(tm);
+        lastErr = e.name === 'AbortError' ? new Error('the request timed out') : e;
+        if (e.status === 400 || e.status === 404) throw e;
+      }
+      if (a < retries) await sleep(1200 * (a + 1));
+    }
+    throw lastErr;
+  }
+
+  /* ------------------------------------------------------------ download */
+  function download(name, data, type = 'text/plain') {
+    const blob = data instanceof Blob ? data : new Blob([data], { type });
+    const a = h('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function csv(name, rows) {
+    const q = v => { if (v == null) return ''; const s = typeof v === 'number' ? (isFinite(v) ? String(+v.toFixed(6)) : '') : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    download(name, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
+  }
+
+  /* -------------------------------------------------------------- charts */
+  const charts = {};
+  const PAL = ['#7ce8d7', '#e8bc82', '#a5c5d0', '#f08a7a', '#b9a6f2', '#9bd67c', '#f2d675', '#f29bc4', '#6fb7ff', '#d9e3e6'];
+  const DL = '<svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>';
+  function chartDefaults() {
+    if (!window.Chart) return;
+    const C = window.Chart;
+    C.defaults.font.family = "'DM Sans',system-ui,sans-serif";
+    C.defaults.font.size = 11;
+    C.defaults.color = '#accdd2';
+    C.defaults.borderColor = 'rgba(193,236,233,.10)';
+    C.defaults.maintainAspectRatio = false;
+    C.defaults.animation.duration = 350;
+    C.defaults.plugins.legend.labels.boxWidth = 12;
+    C.defaults.plugins.legend.labels.boxHeight = 3;
+    C.defaults.plugins.legend.labels.padding = 10;
+    C.defaults.plugins.tooltip.backgroundColor = '#041e29';
+    C.defaults.plugins.tooltip.borderColor = 'rgba(124,232,215,.35)';
+    C.defaults.plugins.tooltip.borderWidth = 1;
+    C.defaults.plugins.tooltip.padding = 9;
+    C.defaults.plugins.tooltip.titleColor = '#9cefe3';
+    C.defaults.elements.point.radius = 0;
+    C.defaults.elements.point.hoverRadius = 4;
+    C.defaults.elements.line.borderWidth = 2;
+    C.defaults.elements.line.tension = 0.2;
+    C.defaults.interaction = { mode: 'index', intersect: false };
+  }
+  function chart(id, cfg) {
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el || !window.Chart) return null;
+    const key = el.id;
+    if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+    const wrap = el.parentElement;
+    if (wrap && wrap.classList.contains('chart') && !wrap.querySelector('.dl')) {
+      const b = h('button', { class: 'dl', title: 'Download this chart as PNG', 'aria-label': 'Download chart', html: DL });
+      b.addEventListener('click', () => savePNG(key));
+      wrap.append(b);
+    }
+    cfg.options = cfg.options || {};
+    charts[key] = new window.Chart(el, cfg);
+    return charts[key];
+  }
+  function savePNG(key) {
+    const c = charts[key]; if (!c) return;
+    const src = c.canvas, out = document.createElement('canvas');
+    out.width = src.width; out.height = src.height;
+    const g = out.getContext('2d'); g.fillStyle = '#0a3141'; g.fillRect(0, 0, out.width, out.height); g.drawImage(src, 0, 0);
+    out.toBlob(b => download((document.title.split(' ')[0] || 'chart').replace(/\W/g, '') + '_' + key + '.png', b));
+  }
+  const axis = (title, extra = {}) => Object.assign({ title: { display: !!title, text: title, color: '#88aab5', font: { size: 10.5, weight: '600' } }, grid: { color: 'rgba(193,236,233,.08)' }, ticks: { color: '#9cc2ca' } }, extra);
+
+  /* ---------------------------------------------------------- colour ramps */
+  const RAMPS = {
+    turbo: ['#30123b', '#4662d7', '#36aaf9', '#1ae4b6', '#72fe5e', '#c8ef34', '#faba39', '#f66b19', '#ca2a04', '#7a0403'],
+    sea: ['#e9f7f5', '#b4e7df', '#6fd0c6', '#2fa8a6', '#137b86', '#0b4f63', '#07304a'],
+    rdbu: ['#2166ac', '#4393c3', '#92c5de', '#d1e5f0', '#f7f7f7', '#fddbc7', '#f4a582', '#d6604d', '#b2182b'],
+    brbg: ['#8c510a', '#bf812d', '#dfc27d', '#f6e8c3', '#f5f5f5', '#c7eae5', '#80cdc1', '#35978f', '#01665e'],
+    ndvi: ['#7b4a1e', '#a8743c', '#d9b77a', '#efe4b0', '#c6df8a', '#8cc463', '#4d9a3c', '#1f6b2b', '#0b4019'],
+    heat: ['#fff5d6', '#fdd38a', '#fca55d', '#f2703d', '#d6412c', '#a3192a', '#67001f'],
+    mag: ['#fcfdbf', '#feb078', '#f1605d', '#b73779', '#721f81', '#2c115f'],
+    sun: ['#2b1d4e', '#6a2c70', '#b83b5e', '#f08a4b', '#f9d56e', '#fff6c2']
+  };
+  const hex2rgb = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  function rampRGB(name, t) {
+    const s = RAMPS[name] || RAMPS.turbo; t = clamp(isFinite(t) ? t : 0, 0, 1) * (s.length - 1);
+    const i = Math.min(Math.floor(t), s.length - 2), f = t - i, a = hex2rgb(s[i]), b = hex2rgb(s[i + 1]);
+    return [0, 1, 2].map(k => Math.round(a[k] + (b[k] - a[k]) * f));
+  }
+  const ramp = (name, t) => { const c = rampRGB(name, t); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const rampCSS = name => `linear-gradient(90deg,${(RAMPS[name] || RAMPS.turbo).join(',')})`;
+  const alpha = (hex, a) => { const c = hex2rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+
+  /* ---------------------------------------------------------------- stats */
+  const S = {
+    clean: a => a.filter(v => v != null && isFinite(v)),
+    sum: a => S.clean(a).reduce((s, v) => s + v, 0),
+    mean: a => { const c = S.clean(a); return c.length ? c.reduce((s, v) => s + v, 0) / c.length : NaN; },
+    sd: a => { const c = S.clean(a), m = S.mean(c); return c.length > 1 ? Math.sqrt(c.reduce((s, v) => s + (v - m) ** 2, 0) / (c.length - 1)) : NaN; },
+    min: a => { const c = S.clean(a); return c.length ? Math.min(...c) : NaN; },
+    max: a => { const c = S.clean(a); return c.length ? Math.max(...c) : NaN; },
+    q: (a, p) => { const c = S.clean(a).sort((x, y) => x - y); if (!c.length) return NaN; const i = (c.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return c[lo] + (c[hi] - c[lo]) * (i - lo); },
+    median: a => S.q(a, .5),
+    ncdf: z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2); let p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; },
+    linreg(x, y) {
+      const P = x.map((v, i) => [v, y[i]]).filter(p => p[0] != null && p[1] != null && isFinite(p[0]) && isFinite(p[1]));
+      const n = P.length; if (n < 3) return { slope: NaN, intercept: NaN, r2: NaN, p: NaN, n };
+      const mx = P.reduce((s, p) => s + p[0], 0) / n, my = P.reduce((s, p) => s + p[1], 0) / n;
+      let sxx = 0, sxy = 0, syy = 0; P.forEach(([a, b]) => { sxx += (a - mx) ** 2; sxy += (a - mx) * (b - my); syy += (b - my) ** 2; });
+      const slope = sxy / sxx, intercept = my - slope * mx, r2 = syy ? (sxy * sxy) / (sxx * syy) : 0;
+      const se = Math.sqrt(Math.max(0, (syy - slope * sxy) / (n - 2)) / sxx), t = se ? slope / se : 0;
+      return { slope, intercept, r2, p: 2 * (1 - S.ncdf(Math.abs(t))), n, se };
+    },
+    sen(x, y) {
+      const P = x.map((v, i) => [v, y[i]]).filter(p => isFinite(p[0]) && isFinite(p[1]) && p[1] != null);
+      const sl = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (P[j][0] !== P[i][0]) sl.push((P[j][1] - P[i][1]) / (P[j][0] - P[i][0]));
+      const slope = S.median(sl); const icpt = S.median(P.map(p => p[1] - slope * p[0]));
+      return { slope, intercept: icpt };
+    },
+    mk(y) {
+      const c = S.clean(y), n = c.length; if (n < 4) return { z: NaN, p: NaN, tau: NaN };
+      let s = 0; for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) s += Math.sign(c[j] - c[i]);
+      const v = n * (n - 1) * (2 * n + 5) / 18, z = s > 0 ? (s - 1) / Math.sqrt(v) : s < 0 ? (s + 1) / Math.sqrt(v) : 0;
+      return { z, p: 2 * (1 - S.ncdf(Math.abs(z))), tau: s / (n * (n - 1) / 2) };
+    },
+    roll(a, w) { return a.map((_, i) => { if (i < w - 1) return null; const s = a.slice(i - w + 1, i + 1); const c = S.clean(s); return c.length >= Math.ceil(w * .7) ? S.mean(c) : null; }); },
+    hist(a, lo, hi, nb) { const bins = new Array(nb).fill(0), w = (hi - lo) / nb; for (const v of a) if (v != null && isFinite(v)) { const i = Math.floor((v - lo) / w); if (i >= 0 && i < nb) bins[i]++; else if (v === hi) bins[nb - 1]++; } return bins; }
+  };
+  const sigStars = p => !isFinite(p) ? '' : p < .01 ? '**' : p < .05 ? '*' : '';
+
+  /* ---------------------------------------------------------------- atolls */
+  const ATOLLS = [
+    { id: 'HA', name: 'Haa Alifu', cap: 'Dhidhdhoo', lat: 6.887, lon: 73.114, alat: 6.95, alon: 72.98 },
+    { id: 'HDh', name: 'Haa Dhaalu', cap: 'Kulhudhuffushi', lat: 6.622, lon: 73.07, alat: 6.62, alon: 73.03 },
+    { id: 'Sh', name: 'Shaviyani', cap: 'Funadhoo', lat: 6.15, lon: 73.29, alat: 6.25, alon: 73.2 },
+    { id: 'N', name: 'Noonu', cap: 'Manadhoo', lat: 5.767, lon: 73.41, alat: 5.85, alon: 73.37 },
+    { id: 'R', name: 'Raa', cap: 'Ungoofaaru', lat: 5.668, lon: 73.03, alat: 5.55, alon: 72.97 },
+    { id: 'B', name: 'Baa', cap: 'Eydhafushi', lat: 5.103, lon: 73.07, alat: 5.15, alon: 73.05 },
+    { id: 'Lh', name: 'Lhaviyani', cap: 'Naifaru', lat: 5.444, lon: 73.366, alat: 5.35, alon: 73.5 },
+    { id: 'K', name: 'Kaafu (Malé)', cap: 'Malé', lat: 4.175, lon: 73.509, alat: 4.35, alon: 73.5 },
+    { id: 'AA', name: 'Alifu Alifu', cap: 'Rasdhoo', lat: 4.263, lon: 72.991, alat: 4.1, alon: 72.88 },
+    { id: 'ADh', name: 'Alifu Dhaalu', cap: 'Mahibadhoo', lat: 3.757, lon: 72.969, alat: 3.62, alon: 72.85 },
+    { id: 'V', name: 'Vaavu', cap: 'Felidhoo', lat: 3.471, lon: 73.547, alat: 3.48, alon: 73.48 },
+    { id: 'M', name: 'Meemu', cap: 'Muli', lat: 2.917, lon: 73.58, alat: 2.95, alon: 73.5 },
+    { id: 'F', name: 'Faafu', cap: 'Nilandhoo', lat: 3.057, lon: 72.89, alat: 3.2, alon: 72.95 },
+    { id: 'Dh', name: 'Dhaalu', cap: 'Kudahuvadhoo', lat: 2.671, lon: 72.894, alat: 2.85, alon: 72.9 },
+    { id: 'Th', name: 'Thaa', cap: 'Veymandoo', lat: 2.188, lon: 73.095, alat: 2.35, alon: 73.1 },
+    { id: 'L', name: 'Laamu', cap: 'Fonadhoo', lat: 1.833, lon: 73.502, alat: 1.92, alon: 73.4 },
+    { id: 'GA', name: 'Gaafu Alifu', cap: 'Villingili', lat: 0.756, lon: 73.435, alat: 0.6, alon: 73.32 },
+    { id: 'GDh', name: 'Gaafu Dhaalu', cap: 'Thinadhoo', lat: 0.531, lon: 72.996, alat: 0.35, alon: 73.2 },
+    { id: 'Gn', name: 'Gnaviyani (Fuvahmulah)', cap: 'Fuvahmulah', lat: -0.298, lon: 73.424, alat: -0.298, alon: 73.424 },
+    { id: 'S', name: 'Seenu (Addu)', cap: 'Hithadhoo', lat: -0.613, lon: 73.093, alat: -0.64, alon: 73.16 }
+  ];
+  const atollOptions = (sel, val) => { sel.innerHTML = ATOLLS.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); if (val) sel.value = val; };
+  const atoll = id => ATOLLS.find(a => a.id === id) || ATOLLS[7];
+
+  /* ------------------------------------------------------------------ map */
+  function makeMap(id, { center = [3.2, 73.2], zoom = 7, atolls = false, onAtoll } = {}) {
+    const L = window.L;
+    const map = L.map(id, { zoomControl: true, attributionControl: true, worldCopyJump: true, preferCanvas: true }).setView(center, zoom);
+    const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
+    const light = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' });
+    const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' });
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+    const pick = store.get('basemap', 'Satellite');
+    const bases = { 'Satellite': esri, 'Light': light, 'Dark': dark, 'OpenStreetMap': osm };
+    (bases[pick] || esri).addTo(map);
+    map.on('baselayerchange', e => store.set('basemap', e.name));
+    map._ctl = L.control.layers(bases, {}, { position: 'topright', collapsed: true }).addTo(map);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+    if (atolls) {
+      const grp = L.layerGroup().addTo(map);
+      ATOLLS.forEach(a => {
+        const m = L.circleMarker([a.alat, a.alon], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#0a8f8c', fillOpacity: .95 });
+        m.bindTooltip(a.name, { direction: 'top', offset: [0, -6] });
+        m.on('click', () => onAtoll && onAtoll(a));
+        m.addTo(grp); a._m = m;
+      });
+      map._atolls = grp;
+      map._ctl.addOverlay(grp, 'Atolls');
+    }
+    setTimeout(() => map.invalidateSize(), 200);
+    addEventListener('resize', () => map.invalidateSize());
+    return map;
+  }
+  function highlightAtoll(id) {
+    ATOLLS.forEach(a => a._m && a._m.setStyle(a.id === id ? { radius: 10, fillColor: '#f2b376', color: '#fff' } : { radius: 7, fillColor: '#0a8f8c', color: '#fff' }));
+  }
+  const toRad = d => d * Math.PI / 180;
+  function dist(lat1, lon1, lat2, lon2) {
+    const R = 6371.0088, dl = toRad(lat2 - lat1), dn = toRad(lon2 - lon1);
+    const a = Math.sin(dl / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dn / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+
+  /* ---------------------------------------------------------------- modal */
+  const CREDIT = 'Research Development Office, The Maldives National University · <a href="mailto:shuaib.rasheed@mnu.edu.mv">shuaib.rasheed@mnu.edu.mv</a>';
+  function about(btn, html) {
+    const m = h('div', { class: 'modal', hidden: true, role: 'dialog', 'aria-modal': 'true' });
+    m.innerHTML = `<div class="box"><button class="ib x" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>${html}<p class="credit">${CREDIT}</p></div>`;
+    document.body.append(m);
+    const close = () => m.hidden = true;
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.x')) close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    btn && btn.addEventListener('click', () => m.hidden = false);
+    return m;
+  }
+
+  /* --------------------------------------------------------- misc helpers */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const today = () => new Date().toISOString().slice(0, 10);
+  function libsOK(names) {
+    const miss = names.filter(n => !window[n]);
+    if (miss.length) { status('Could not load ' + miss.join(', ') + ' from the internet. Check your connection and reload.', 'err'); return false; }
+    return true;
+  }
+  // monsoon season label for a month index (0-11): NE monsoon (Iruvai) Dec–Mar, SW (Hulhangu) May–Oct
+  const season = m => (m === 11 || m <= 2) ? 'NE' : (m >= 4 && m <= 9) ? 'SW' : 'TR';
+
+  return { $, $$, h, esc, fmt, sfmt, clamp, sleep, store, initTheme, isDark, tabs, pseg, status, toast, getJSON, download, csv, charts, chart, chartDefaults, savePNG, axis, PAL, RAMPS, ramp, rampRGB, rampCSS, alpha, S, sigStars, ATOLLS, atollOptions, atoll, makeMap, highlightAtoll, dist, toRad, about, CREDIT, MONTHS, isLeap, today, libsOK, season };
+})();
+
+</script>
+<script>
+'use strict';
+const { $, $$, h, fmt, sfmt, S } = U;
+// fixed analysis grid: 15 arc-seconds (VIIRS / Black Marble grid), covering the Maldives
+const GRID = { lon0: 72.4, lat1: 7.4, res: 1 / 240, w: 384, h: 2040 };
+const st = { islands: [], dates: [], rasters: {}, stats: null, owner: null, sel: null, overlay: null, pre: null };
+U.initTheme($('#themeBtn')); U.chartDefaults();
+const showTab = U.tabs($('#tabs'));
+const map = U.makeMap('map', { center: [3.3, 73.2], zoom: 7 });
+// dark basemap suits night lights
+map.eachLayer(l => { if (l._url && !l._url.includes('dark_all')) map.removeLayer(l); });
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }).addTo(map);
+map.createPane('isl'); map.getPane('isl').style.zIndex = 450;
+const islLayer = L.layerGroup().addTo(map), dotLayer = L.layerGroup().addTo(map);
+const logEl = $('#log'), log = (m, c) => { logEl.innerHTML += `\n<span class="${c || ''}">${U.esc(m)}</span>`; logEl.scrollTop = 1e9; };
+const prog = f => $('#prog').style.width = f * 100 + '%';
+$('#buf').addEventListener('input', e => $('#bufOut').textContent = (+e.target.value).toFixed(1) + ' km');
+const RAMP = ['#05070f', '#1b1840', '#4a1d63', '#8c2a67', '#cf4e4e', '#f08f3a', '#f9cf5a', '#fffbd9'];
+const rampN = t => { t = U.clamp(t, 0, 1) * (RAMP.length - 1); const i = Math.min(Math.floor(t), RAMP.length - 2), f = t - i; const a = RAMP[i], b = RAMP[i + 1]; const c = k => Math.round(parseInt(a.slice(k, k + 2), 16) * (1 - f) + parseInt(b.slice(k, k + 2), 16) * f); return [c(1), c(3), c(5)]; };
+const logT = (v, vmax = 200) => v <= 0 ? 0 : Math.log10(1 + v) / Math.log10(1 + vmax);
+
+/* ------------------------------------------------------------ islands */
+function ringsOf(geom) { if (!geom) return []; if (geom.type === 'Polygon') return [geom.coordinates]; if (geom.type === 'MultiPolygon') return geom.coordinates; if (geom.type === 'GeometryCollection') return geom.geometries.flatMap(ringsOf); return []; }
+function areaHa(ring) { const la0 = ring[0][1] * Math.PI / 180, k = 111320 * Math.cos(la0); let A = 0; for (let i = 0; i < ring.length - 1; i++) A += (ring[i][0] * k) * (ring[i + 1][1] * 110574) - (ring[i + 1][0] * k) * (ring[i][1] * 110574); return Math.abs(A) / 2 / 1e4; }
+function islandsFromGeoJSON(gj, src) {
+  const feats = gj.type === 'FeatureCollection' ? gj.features : gj.type === 'Feature' ? [gj] : [{ properties: {}, geometry: gj }];
+  const out = []; let k = 0;
+  feats.forEach(f => {
+    const p = f.properties || {}, atoll = p.NAME_1 || p.atoll || p.ATOLL || p.admin || p.NAME_0 || '';
+    const polys = ringsOf(f.geometry);
+    const explode = !(p.island_id || p.id && polys.length === 1) && polys.length > 1; // GADM: one feature per atoll -> one island per polygon part
+    (explode ? polys.map(x => [x]) : [polys]).forEach(pp => {
+      const outer = pp.map(x => x[0]).filter(r => r && r.length > 3); if (!outer.length) return;
+      const area = outer.reduce((s, r) => s + areaHa(r), 0);
+      let cx = 0, cy = 0, n = 0; outer.forEach(r => r.forEach(([x, y]) => { cx += x; cy += y; n++; }));
+      k++;
+      out.push({ id: p.island_id || `I${String(k).padStart(4, '0')}`, name: p.island_name || p.name || (explode ? '' : p.NAME_2 || p.NAME || ''), atoll, area, lon: cx / n, lat: cy / n, rings: outer });
+    });
+  });
+  // number unnamed islands within their atoll from north to south
+  const byAt = {}; out.forEach(i => (byAt[i.atoll] = byAt[i.atoll] || []).push(i));
+  Object.values(byAt).forEach(L_ => L_.sort((a, b) => b.lat - a.lat).forEach((i, n) => { if (!i.name) i.name = `${i.atoll || 'Island'} #${n + 1}`, i.unnamed = true; }));
+  return out.filter(i => i.lat > -1.5 && i.lat < 8 && i.lon > 72 && i.lon < 74.5);
+}
+function setIslands(list, src) {
+  st.islands = list; st.owner = null;
+  $('#islInfo').innerHTML = `<div><span>${U.esc(src)}</span><span>${list.length.toLocaleString()} islands · ${new Set(list.map(i => i.atoll)).size} atolls</span></div>`;
+  $('#s1').classList.add('done'); drawIslands(); fillIslandSelects();
+  if (st.dates.length) U.status(`${list.length} islands ready. Press "Measure island lights".`);
+}
+async function readAnyGeo(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (/\.zip$/i.test(file.name) || (buf[0] === 0x50 && buf[1] === 0x4b)) {
+    const files = fflate.unzipSync(buf); const name = Object.keys(files).find(n => /\.(geo)?json$/i.test(n)); if (!name) throw new Error('no GeoJSON inside the zip');
+    return JSON.parse(new TextDecoder().decode(files[name]));
+  }
+  const txt = new TextDecoder().decode(buf);
+  if (/<kml/i.test(txt)) { const d = new DOMParser().parseFromString(txt, 'text/xml'); const feats = [...d.querySelectorAll('Placemark')].map(pm => ({ type: 'Feature', properties: { name: pm.querySelector('name')?.textContent || '' }, geometry: { type: 'MultiPolygon', coordinates: [...pm.querySelectorAll('outerBoundaryIs coordinates')].map(c => [c.textContent.trim().split(/\s+/).map(t => t.split(',').slice(0, 2).map(Number))]) } })); return { type: 'FeatureCollection', features: feats }; }
+  return JSON.parse(txt);
+}
+$('#islFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { setIslands(islandsFromGeoJSON(await readAnyGeo(f)), f.name); } catch (err) { U.toast('Could not read: ' + err.message, true); } });
+$('#gadmBtn').addEventListener('click', async () => {
+  const b = $('#gadmBtn'); b.disabled = true; U.status('Downloading GADM Maldives islands…', 'busy');
+  const urls = ['https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_MDV_1.json', 'https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_MDV_1.json.zip'];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const blob = await r.blob(); const gj = await readAnyGeo(new File([blob], u.split('/').pop()));
+      setIslands(islandsFromGeoJSON(gj), 'GADM 4.1, Maldives level 1'); U.status('GADM islands loaded.'); b.disabled = false; return;
+    } catch (e) { log('GADM ' + u.split('/').pop() + ': ' + e.message, 'e'); }
+  }
+  U.status('The browser could not download GADM directly. Download "Maldives · GeoJSON · level 1" from gadm.org and use "Open file…".', 'err'); b.disabled = false;
+});
+$('#osmBtn').addEventListener('click', async () => {
+  if (!st.islands.length) return U.toast('Load island outlines first', true);
+  const b = $('#osmBtn'); b.disabled = true; U.status('Asking OpenStreetMap for island names…', 'busy');
+  try {
+    const q = `[out:json][timeout:60];(node["place"~"island|islet"](-1.0,72.4,7.4,74.0);way["place"~"island|islet"](-1.0,72.4,7.4,74.0);relation["place"~"island|islet"](-1.0,72.4,7.4,74.0););out center tags;`;
+    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(); let named = 0;
+    const pts = j.elements.map(e => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, name: e.tags['name:en'] || e.tags.name })).filter(p => p.name && p.lat != null);
+    st.islands.forEach(i => {
+      let best = null, bd = 1e9;
+      pts.forEach(p => { const inside = i.rings.some(r => pip(p.lon, p.lat, r)); const d = inside ? 0 : U.dist(i.lat, i.lon, p.lat, p.lon); if (d < bd) { bd = d; best = p; } });
+      if (best && bd < Math.max(.6, Math.sqrt(i.area / 100) * .8)) { i.name = best.name; i.unnamed = false; named++; }
+    });
+    fillIslandSelects(); drawIslands(); if (st.stats) drawAll();
+    $('#islInfo').innerHTML += `<div><span>Names from OpenStreetMap</span><span>${named} of ${st.islands.length} named</span></div>`;
+    U.status(`${named} island names added from OpenStreetMap.`);
+  } catch (e) { U.status('OpenStreetMap names not available: ' + e.message, 'err'); } finally { b.disabled = false; }
+});
+function pip(x, y, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function drawIslands() {
+  islLayer.clearLayers();
+  st.islands.forEach(i => { const pl = L.polygon(i.rings.map(r => r.map(([x, y]) => [y, x])), { pane: 'isl', color: '#7ce8d7', weight: 1, fillOpacity: 0, opacity: .7 }); pl.on('click', () => selectIsland(i.id)); pl.bindTooltip(`${U.esc(i.name)}<br>${U.esc(i.atoll)}`, { sticky: true }); i._pl = pl; pl.addTo(islLayer); });
+}
+function fillIslandSelects() {
+  const opts = st.islands.slice().sort((a, b) => (a.atoll + a.name).localeCompare(b.atoll + b.name)).map(i => `<option value="${i.id}">${U.esc(i.name)}${i.unnamed ? '' : ' · ' + U.esc(i.atoll)}</option>`).join('');
+  $('#islSel').innerHTML = '<option value="">Pick an island…</option>' + opts; $('#cmpSel').innerHTML = '<option value="">None</option>' + opts;
+  const ats = [...new Set(st.islands.map(i => i.atoll))].sort(); $('#atFilter').innerHTML = '<option value="">All atolls</option>' + ats.map(a => `<option>${U.esc(a)}</option>`).join('');
+}
+
+/* ------------------------------------------------------------ rasters */
+const dropEl = $('#drop');
+dropEl.addEventListener('click', () => $('#tifFile').click());
+dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('over'); });
+dropEl.addEventListener('dragleave', () => dropEl.classList.remove('over'));
+dropEl.addEventListener('drop', e => { e.preventDefault(); dropEl.classList.remove('over'); addTifs([...e.dataTransfer.files]); });
+$('#tifFile').addEventListener('change', e => addTifs([...e.target.files]));
+function dateFromName(n) {
+  let m = n.match(/A(\d{4})(\d{3})/); if (m) { const d = new Date(Date.UTC(+m[1], 0, +m[2])); return /VNP46A4|VJ146A4|annual/i.test(n) ? m[1] : d.toISOString().slice(0, 7); }
+  m = n.match(/(19|20)(\d{2})(0[1-9]|1[0-2])(\d{2})?-(19|20)\d{6}/); if (m) return `${m[1]}${m[2]}-${m[3]}`;
+  m = n.match(/(19|20)(\d{2})[-_]?(0[1-9]|1[0-2])(?!\d)/); if (m) return `${m[1]}${m[2]}-${m[3]}`;
+  m = n.match(/(?:^|[^\d])((?:19|20)\d{2})(?!\d)/); if (m) return m[1];
+  return null;
+}
+async function addTifs(files) {
+  if (!U.libsOK(['GeoTIFF'])) return;
+  for (const f of files) {
+    let d = $('#dateMode').value === 'name' ? dateFromName(f.name) : null;
+    if (!d) { d = prompt(`Date for ${f.name} (YYYY or YYYY-MM):`, ''); if (!d) continue; }
+    U.status(`Reading ${f.name}…`, 'busy');
+    try {
+      const tiff = await GeoTIFF.fromBlob(f), img = await tiff.getImage();
+      const [bx0, by0, bx1, by1] = img.getBoundingBox(), W = img.getWidth(), H = img.getHeight(), rx = (bx1 - bx0) / W, ry = (by1 - by0) / H;
+      if (Math.abs(bx0) > 360 || Math.abs(by1) > 90) throw new Error('not in latitude/longitude (EPSG:4326)');
+      const gx0 = GRID.lon0, gx1 = GRID.lon0 + GRID.w * GRID.res, gy1 = GRID.lat1, gy0 = GRID.lat1 - GRID.h * GRID.res;
+      let px0 = Math.floor((gx0 - bx0) / rx), px1 = Math.ceil((gx1 - bx0) / rx), py0 = Math.floor((by1 - gy1) / ry), py1 = Math.ceil((by1 - gy0) / ry);
+      px0 = U.clamp(px0, 0, W); px1 = U.clamp(px1, 0, W); py0 = U.clamp(py0, 0, H); py1 = U.clamp(py1, 0, H);
+      if (px1 <= px0 || py1 <= py0) { log(`${f.name}: does not cover the Maldives, skipped`, 'e'); continue; }
+      const ras = await img.readRasters({ window: [px0, py0, px1, py1], samples: [0], interleave: true });
+      const nod = img.getGDALNoData(), ww = px1 - px0;
+      let scale = $('#scaleSel').value === 'auto' ? null : +$('#scaleSel').value;
+      if (scale == null) { const fd = img.fileDirectory, md = fd.GDAL_METADATA || ''; const sm = md.match(/scale_factor">([\d.eE+-]+)/i) || md.match(/name="scale">([\d.eE+-]+)/i); scale = sm ? +sm[1] : (ras instanceof Uint16Array ? .1 : 1); }
+      const R = st.rasters[d] || (st.rasters[d] = { v: new Float32Array(GRID.w * GRID.h).fill(NaN), files: [] });
+      let n = 0;
+      for (let j = 0; j < GRID.h; j++) {
+        const y = GRID.lat1 - (j + .5) * GRID.res, py = Math.floor((by1 - y) / ry) - py0; if (py < 0 || py >= py1 - py0) continue;
+        for (let i = 0; i < GRID.w; i++) {
+          const x = GRID.lon0 + (i + .5) * GRID.res, px = Math.floor((x - bx0) / rx) - px0; if (px < 0 || px >= ww) continue;
+          let v = ras[py * ww + px]; if (v == null || v === nod || (ras instanceof Uint16Array && v === 65535) || !isFinite(v) || v < -1) continue;
+          R.v[j * GRID.w + i] = v * scale; n++;
+        }
+      }
+      R.files.push(f.name);
+      log(`✓ ${f.name} → ${d} (${n.toLocaleString()} px, ×${scale})`, 'ok');
+    } catch (e) { log(`✗ ${f.name}: ${e.message}`, 'e'); }
+  }
+  st.dates = Object.keys(st.rasters).sort();
+  $('#tifInfo').innerHTML = st.dates.map(d => `<div><span>${d}</span><span>${st.rasters[d].files.length} file${st.rasters[d].files.length > 1 ? 's' : ''}</span></div>`).join('');
+  if (st.dates.length) $('#s2').classList.add('done');
+  U.status(`${st.dates.length} date(s) loaded.${st.islands.length ? ' Press "Measure island lights".' : ' Now load island outlines.'}`);
+}
+
+/* ------------------------------------------------------ zonal statistics */
+// each grid pixel goes to the nearest island within the reach distance
+function ownership(buf) {
+  const N = GRID.w * GRID.h, owner = new Int32Array(N).fill(-1), best = new Float32Array(N).fill(Infinity);
+  const kx = 111.32 * Math.cos(3.5 * Math.PI / 180), ky = 110.57;
+  st.islands.forEach((isl, k) => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; isl.rings.forEach(r => r.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+    const pad = buf / ky + GRID.res;
+    const i0 = Math.max(0, Math.floor((x0 - pad - GRID.lon0) / GRID.res)), i1 = Math.min(GRID.w - 1, Math.floor((x1 + pad - GRID.lon0) / GRID.res));
+    const j0 = Math.max(0, Math.floor((GRID.lat1 - (y1 + pad)) / GRID.res)), j1 = Math.min(GRID.h - 1, Math.floor((GRID.lat1 - (y0 - pad)) / GRID.res));
+    let got = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = GRID.lon0 + (i + .5) * GRID.res, y = GRID.lat1 - (j + .5) * GRID.res;
+      let d = isl.rings.some(r => pip(x, y, r)) ? 0 : Infinity;
+      if (d) isl.rings.forEach(r => { for (let q = 0; q < r.length - 1; q++) { const ax = (r[q][0] - x) * kx, ay = (r[q][1] - y) * ky, bx = (r[q + 1][0] - x) * kx, by = (r[q + 1][1] - y) * ky, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-12, t = U.clamp(-(ax * dx + ay * dy) / L2, 0, 1); d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy)); } });
+      const p = j * GRID.w + i; if (d <= buf && d < best[p]) { best[p] = d; owner[p] = k; got++; }
+    }
+    isl.near = (() => { const i = U.clamp(Math.floor((isl.lon - GRID.lon0) / GRID.res), 0, GRID.w - 1), j = U.clamp(Math.floor((GRID.lat1 - isl.lat) / GRID.res), 0, GRID.h - 1); return j * GRID.w + i; })();
+  });
+  return owner;
+}
+const pixKm2 = lat => (GRID.res * 111.32 * Math.cos(lat * Math.PI / 180)) * (GRID.res * 110.57);
+function measure() {
+  if (!st.islands.length) return U.toast('Load island outlines first', true);
+  if (!st.dates.length) return U.toast('Load night-light images first', true);
+  const buf = +$('#buf').value, bg = +$('#bg').value, litT = +$('#litT').value;
+  U.status('Measuring…', 'busy'); prog(.2);
+  setTimeout(() => {
+    const owner = ownership(buf); st.owner = owner; prog(.5);
+    const nI = st.islands.length, stats = {};
+    st.islands.forEach(i => stats[i.id] = { sol: [], mean: [], max: [], lit: [], cov: [] });
+    st.dates.forEach(d => {
+      const v = st.rasters[d].v, sum = new Float64Array(nI), cnt = new Int32Array(nI), val = new Int32Array(nI), mx = new Float32Array(nI), lit = new Float64Array(nI), own = new Int32Array(nI);
+      for (let p = 0; p < v.length; p++) { const k = owner[p]; if (k < 0) continue; own[k]++; const x = v[p]; if (isNaN(x)) continue; val[k]++; const y = x < bg ? 0 : x; sum[k] += y; if (y > mx[k]) mx[k] = y; if (y >= litT) lit[k] += pixKm2(st.islands[k].lat); }
+      st.islands.forEach((isl, k) => {
+        let s = sum[k], n = val[k], m = mx[k], l = lit[k], c = own[k] ? val[k] / own[k] : 0;
+        if (!own[k]) { const x = v[isl.near]; if (!isNaN(x)) { s = x < bg ? 0 : x; n = 1; m = s; l = s >= litT ? pixKm2(isl.lat) : 0; c = 1; } isl.shared = true; }
+        // scale up for pixels hidden by cloud/no data so months stay comparable
+        const sol = n ? s * (own[k] || 1) / n : null;
+        const S_ = stats[isl.id]; S_.sol.push(sol == null ? null : +sol.toFixed(2)); S_.mean.push(n ? +(s / n).toFixed(3) : null); S_.max.push(n ? +m.toFixed(2) : null); S_.lit.push(n ? +l.toFixed(3) : null); S_.cov.push(+c.toFixed(2));
+      });
+    });
+    st.stats = { dates: st.dates.slice(), s: stats, settings: { buf, bg, litT } };
+    prog(1); $('#s3').classList.add('done');
+    afterStats(); U.status(`${nI.toLocaleString()} islands × ${st.dates.length} dates measured.`); showTab('overview');
+  }, 30);
+}
+$('#runBtn').addEventListener('click', measure);
+
+/* ------------------------------------------------- prepared data (script) */
+(function loadPre() {
+  const sc = document.createElement('script'); sc.src = 'data/alhi_data.js?' + Date.now();
+  sc.onload = () => {
+    const D = window.ALHI; if (!D) return;
+    st.pre = D; st.islands = D.islands.map(i => ({ ...i, rings: i.rings }));
+    st.stats = { dates: D.dates, s: D.stats, settings: D.settings || {} }; st.dates = D.dates.slice();
+    $('#preStatus').innerHTML = `<b>Prepared data loaded:</b> ${st.islands.length.toLocaleString()} islands, ${D.dates.length} dates (${D.dates[0]} to ${D.dates[D.dates.length - 1]}), ${U.esc(D.source || '')}. Updated ${U.esc(D.updated || '')}. You can still load other files below.`;
+    $('#islInfo').innerHTML = `<div><span>${U.esc(D.islandSource || 'prepared')}</span><span>${st.islands.length} islands</span></div>`;
+    ['s1', 's2', 's3'].forEach(id => $('#' + id).classList.add('done'));
+    drawIslands(); fillIslandSelects(); afterStats(); U.status(`Prepared data: ${st.islands.length} islands, ${D.dates[0]}–${D.dates[D.dates.length - 1]}.`); showTab('overview');
+  };
+  sc.onerror = () => { $('#preStatus').className = 'callout'; $('#preStatus').innerHTML = 'No prepared data found next to this page. Load files by hand below, or run <b>alhi_update.py</b> to build <b>data/alhi_data.js</b> automatically every month.'; };
+  document.head.append(sc);
+})();
+
+/* ------------------------------------------------------------- results */
+const isYear = d => /^\d{4}$/.test(d);
+function series(id, key = 'sol') { // returns [labels, values] honouring the monthly/yearly switch
+  const S_ = st.stats.s[id]; if (!S_) return [[], []]; const ds = st.stats.dates, v = S_[key];
+  if ($('#aggSel').value === 'month' || ds.every(isYear)) return [ds, v];
+  const by = {}; ds.forEach((d, i) => { const y = d.slice(0, 4); (by[y] = by[y] || []).push(v[i]); });
+  const ys = Object.keys(by).sort(); return [ys, ys.map(y => { const c = by[y].filter(x => x != null); return c.length ? S.mean(c) : null; })];
+}
+function labels() { return series(st.islands[0].id)[0]; }
+function nat(key = 'sol') { const lab = labels(); return lab.map((_, t) => st.islands.reduce((s, i) => s + (series(i.id, key)[1][t] || 0), 0)); }
+function afterStats() {
+  $$('.pe').forEach(e => e.hidden = true); $$('.pf').forEach(e => e.hidden = false);
+  const lab = labels();
+  $('#dateSel').innerHTML = lab.map(d => `<option>${d}</option>`).join(''); $('#dateSel').value = lab[lab.length - 1];
+  $('#cA').innerHTML = lab.map(d => `<option>${d}</option>`).join(''); $('#cB').innerHTML = $('#cA').innerHTML; $('#cA').value = lab[0]; $('#cB').value = lab[lab.length - 1];
+  $('#layerbar').hidden = false; $('#helper').style.display = 'none';
+  $('#cnt').textContent = `${st.islands.length.toLocaleString()} islands · ${lab.length} ${$('#aggSel').value === 'month' && !lab.every(isYear) ? 'months' : 'years'}`;
+  drawAll();
+}
+$('#aggSel').addEventListener('change', () => st.stats && afterStats());
+['dateSel', 'viewSel'].forEach(id => $('#' + id).addEventListener('change', drawMap));
+$('#opSel').addEventListener('input', e => st.overlay && st.overlay.setOpacity(+e.target.value));
+['cA', 'cB'].forEach(id => $('#' + id).addEventListener('change', () => { drawChange(); if ($('#viewSel').value === 'chg') drawMap(); }));
+let playT = null;
+$('#playBtn').addEventListener('click', () => { if (playT) { clearInterval(playT); playT = null; $('#playBtn').textContent = '▶'; return; } $('#playBtn').textContent = '❚❚'; playT = setInterval(() => { const s = $('#dateSel'); s.selectedIndex = (s.selectedIndex + 1) % s.options.length; drawMap(); }, 900); });
+function drawAll() { drawMap(); drawOverview(); drawTable(); drawAtolls(); drawChange(); if (st.sel) drawIsland(); }
+function valAt(id, d, key = 'sol') { const [lab, v] = series(id, key); const t = lab.indexOf(d); return t < 0 ? null : v[t]; }
+function rasterFor(d) {
+  // mean of the grids belonging to the label (a month, or all months of a year)
+  const ds = st.dates.filter(x => x === d || (x.startsWith(d) && $('#aggSel').value === 'year'));
+  const grids = ds.map(x => st.rasters[x]).filter(Boolean); if (!grids.length) return null;
+  if (grids.length === 1) return grids[0].v;
+  const N = GRID.w * GRID.h, out = new Float32Array(N), n = new Uint16Array(N);
+  grids.forEach(g => { for (let p = 0; p < N; p++) if (!isNaN(g.v[p])) { out[p] += g.v[p]; n[p]++; } });
+  for (let p = 0; p < N; p++) out[p] = n[p] ? out[p] / n[p] : NaN; return out;
+}
+function drawMap() {
+  if (!st.stats) return; const d = $('#dateSel').value; $('#mapDate').textContent = d;
+  if (st.overlay) { st.overlay.remove(); st.overlay = null; }
+  const view = $('#viewSel').value, lg = $('#legend'); lg.hidden = false;
+  const bounds = [[GRID.lat1 - GRID.h * GRID.res, GRID.lon0], [GRID.lat1, GRID.lon0 + GRID.w * GRID.res]];
+  if (view === 'rad') {
+    const v = rasterFor(d);
+    if (v) {
+      const cv = document.createElement('canvas'); cv.width = GRID.w; cv.height = GRID.h; const g = cv.getContext('2d'), im = g.createImageData(GRID.w, GRID.h);
+      for (let p = 0; p < v.length; p++) { const x = v[p]; if (isNaN(x) || x < .3) continue; const c = rampN(logT(x)); im.data.set([c[0], c[1], c[2], Math.round(255 * U.clamp(logT(x) * 2.2, 0, 1))], p * 4); }
+      g.putImageData(im, 0, 0); st.lastCanvas = cv;
+      st.overlay = L.imageOverlay(cv.toDataURL(), bounds, { opacity: +$('#opSel').value }).addTo(map); const el = st.overlay.getElement(); if (el) el.style.imageRendering = 'pixelated';
+    } else if (st.pre && st.pre.rasters && st.pre.rasters[d]) {
+      const r = st.pre.rasters[d]; st.overlay = L.imageOverlay('data/' + r.file, r.bounds || bounds, { opacity: +$('#opSel').value }).addTo(map); const el = st.overlay.getElement(); if (el) el.style.imageRendering = 'pixelated';
+    }
+    lg.innerHTML = `<h3>Night-time radiance <span>${d}</span></h3><div class="rampbar" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div><div class="lticks"><span>0.3</span><span>3</span><span>20</span><span>200 nW/cm²/sr</span></div><p>VIIRS Day/Night Band, ~460 m pixels (log scale). Circles: each island's sum of lights.</p>`;
+  }
+  // island circles / colours
+  dotLayer.clearLayers();
+  const vals = st.islands.map(i => valAt(i.id, d) || 0), mx = Math.max(...vals, 1);
+  const A = $('#cA').value, B = $('#cB').value;
+  st.islands.forEach((i, k) => {
+    let col = '#f2d675', fill = 0;
+    if (view === 'chg') { const a = valAt(i.id, A), b = valAt(i.id, B); const ch = a > 1 ? (b - a) / a : b > 1 ? 1 : 0; col = U.ramp('rdbu', .5 + U.clamp(ch, -1, 1) / 2); fill = .85; i._pl && i._pl.setStyle({ color: col, fillColor: col, fillOpacity: .8, weight: 1.5 }); }
+    else i._pl && i._pl.setStyle({ color: '#7ce8d7', fillOpacity: 0, weight: 1 });
+    const v = vals[k]; if (v <= 0 && view !== 'chg') return;
+    const c = L.circleMarker([i.lat, i.lon], { pane: 'isl', radius: view === 'chg' ? 4 + 8 * Math.sqrt(Math.max(valAt(i.id, A) || 0, valAt(i.id, B) || 0) / mx) : 2.5 + 14 * Math.sqrt(v / mx), color: view === 'chg' ? '#fff' : '#fff3c4', weight: .8, fillColor: col, fillOpacity: view === 'chg' ? .9 : .55 });
+    c.bindTooltip(`<b>${U.esc(i.name)}</b><br>${U.esc(i.atoll)}<br>SOL ${fmt(v, 0)}${view === 'chg' ? `<br>${A}→${B}: ${fmt(valAt(i.id, A), 0)} → ${fmt(valAt(i.id, B), 0)}` : ''}`); c.on('click', () => selectIsland(i.id)); c.addTo(dotLayer);
+  });
+  if (view === 'chg') lg.innerHTML = `<h3>Change in sum of lights <span>${A} → ${B}</span></h3><div class="rampbar" style="background:${U.rampCSS('rdbu')}"></div><div class="lticks"><span>−100 %</span><span>0</span><span>+100 % or more</span></div><p>Circle size: brightness at either date.</p>`;
+  if (view === 'isl') lg.innerHTML = `<h3>Islands <span>${d}</span></h3><p>Circle area is proportional to the island's sum of lights.</p>`;
+}
+function drawOverview() {
+  const lab = labels(), N_ = nat(), last = lab.length - 1, first = N_.findIndex(x => x > 0);
+  $('#ovK').textContent = `${lab[0]} – ${lab[last]}`;
+  $('#ovS').textContent = `${st.islands.length.toLocaleString()} islands, light counted within ${st.stats.settings.buf ?? '?'} km of each island.`;
+  const ch = first >= 0 && N_[first] ? 100 * (N_[last] / N_[first] - 1) : NaN;
+  $('#ovBig').innerHTML = `${fmt(N_[last], 0)}<small>SOL</small>`;
+  $('#ovCap').textContent = `Total night light of all islands in ${lab[last]}: ${sfmt(ch, 0)} % since ${lab[first]}.`;
+  const lr = S.linreg(lab.map((_, i) => i), N_), perStep = lr.slope / S.mean(N_) * 100;
+  $('#ovSide').innerHTML = `<b>${sfmt(perStep * ($('#aggSel').value === 'month' && !lab.every(isYear) ? 12 : 1), 1)} %</b>per year (trend)`;
+  const latest = st.islands.map(i => ({ i, v: valAt(i.id, lab[last]) || 0 })).sort((a, b) => b.v - a.v);
+  const litN = latest.filter(x => x.v >= 10).length, top1 = latest[0];
+  const firstVals = st.islands.map(i => valAt(i.id, lab[0]) || 0);
+  const newLit = st.islands.filter((i, k) => firstVals[k] < 2 && (valAt(i.id, lab[last]) || 0) >= 10).length;
+  const top10 = latest.slice(0, 10).reduce((s, x) => s + x.v, 0) / (N_[last] || 1);
+  $('#ovFacts').innerHTML = [['Brightest island', `${U.esc(top1.i.name)}<small>${fmt(100 * top1.v / (N_[last] || 1), 0)} % of all</small>`], ['Islands with light', `${litN}<small>of ${st.islands.length}</small>`], ['Newly lit', `${newLit}<small>since ${lab[0]}</small>`], ['Top-10 share', `${fmt(100 * top10, 0)}<small>%</small>`], ['Lit area', `${fmt(st.islands.reduce((s, i) => s + (valAt(i.id, lab[last], 'lit') || 0), 0), 1)}<small>km²</small>`], ['Change', `${sfmt(ch, 0)}<small>%</small>`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const roll = $('#aggSel').value === 'month' && !lab.every(isYear) ? S.roll(N_, 12) : null;
+  U.chart('cNat', { type: 'bar', data: { labels: lab, datasets: [{ label: 'Sum of lights', data: N_, backgroundColor: 'rgba(242,214,117,.65)', borderRadius: 2 }].concat(roll ? [{ type: 'line', label: '12-month mean', data: roll, borderColor: '#fff', borderWidth: 2.2 }] : []) }, options: { scales: { x: U.axis('', { ticks: { maxTicksLimit: 10, color: '#9cc2ca' } }), y: U.axis('SOL') } } });
+  $('#topSub').textContent = lab[last];
+  U.chart('cTop', { type: 'bar', data: { labels: latest.slice(0, 15).map(x => x.i.name), datasets: [{ label: 'Sum of lights', data: latest.slice(0, 15).map(x => x.v), backgroundColor: latest.slice(0, 15).map((_, k) => `rgb(${rampN(1 - k / 20).join(',')})`), borderRadius: 3 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, onClick: (e, el) => el.length && selectIsland(latest[el[0].index].i.id), scales: { y: U.axis('', { ticks: { autoSkip: false, font: { size: 10 }, color: '#9cc2ca' } }), x: U.axis('SOL') } } });
+  const sorted = latest.map(x => x.v).filter(v => v > 0), tot = S.sum(sorted); let c = 0; const lor = sorted.map(v => (c += v) / tot * 100);
+  U.chart('cLor', { type: 'line', data: { labels: lor.map((_, k) => k + 1), datasets: [{ label: 'Cumulative share', data: lor, borderColor: '#f2d675', borderWidth: 2.4 }] }, options: { plugins: { legend: { display: false } }, scales: { x: U.axis('islands, brightest first', { ticks: { maxTicksLimit: 10, color: '#9cc2ca' } }), y: U.axis('% of national light', { min: 0, max: 100 }) } } });
+}
+let sortK = 'v', sortD = -1;
+function drawTable() {
+  const lab = labels(), L0 = lab[0], L1 = lab[lab.length - 1], q = $('#q').value.toLowerCase(), af = $('#atFilter').value;
+  const rows = st.islands.filter(i => (!af || i.atoll === af) && (!q || (i.name + ' ' + i.atoll).toLowerCase().includes(q))).map(i => {
+    const [, v] = series(i.id), a = valAt(i.id, L0), b = valAt(i.id, L1); const lr = S.linreg(v.map((_, t) => t), v), m = S.mean(v);
+    return { i, v: b || 0, mean: valAt(i.id, L1, 'mean'), max: valAt(i.id, L1, 'max'), ch: a > 1 ? 100 * (b / a - 1) : (b > 5 ? Infinity : NaN), tr: m ? 100 * lr.slope / m * ($('#aggSel').value === 'month' && !lab.every(isYear) ? 12 : 1) : NaN, area: i.area };
+  });
+  rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; if (typeof x === 'string') return x.localeCompare(y) * sortD; return ((isFinite(x) ? x : -1e12) - (isFinite(y) ? y : -1e12)) * sortD; });
+  const th = (k, l, n) => `<th class="s${n ? ' n' : ''}" data-k="${k}">${l}${sortK === k ? (sortD < 0 ? ' ↓' : ' ↑') : ''}</th>`;
+  $('#tIsl').innerHTML = `<tr><th>Island</th>${th('area', 'Area ha', 1)}${th('v', 'SOL ' + L1, 1)}${th('max', 'Max', 1)}${th('ch', 'Change', 1)}${th('tr', 'Trend /yr', 1)}</tr>` + rows.slice(0, 400).map(r => `<tr class="c${st.sel === r.i.id ? ' on' : ''}" data-id="${r.i.id}"><td><b>${U.esc(r.i.name)}</b><br><span style="color:#88a9b3;font-size:10.5px">${U.esc(r.i.atoll)}${r.i.shared ? ' · shares a pixel' : ''}</span></td><td class="n">${fmt(r.area, 1)}</td><td class="n">${fmt(r.v, 0)}</td><td class="n">${fmt(r.max, 1)}</td><td class="n">${r.ch === Infinity ? '<span class="pill y">new</span>' : sfmt(r.ch, 0) + (isFinite(r.ch) ? ' %' : '')}</td><td class="n">${sfmt(r.tr, 1)}${isFinite(r.tr) ? ' %' : ''}</td></tr>`).join('') + (rows.length > 400 ? `<tr><td colspan="6" style="color:#88a9b3">${rows.length - 400} more: refine the search</td></tr>` : '');
+  $$('#tIsl th.s').forEach(t => t.onclick = () => { if (sortK === t.dataset.k) sortD *= -1; else { sortK = t.dataset.k; sortD = -1; } drawTable(); });
+  $$('#tIsl tr.c').forEach(tr => tr.onclick = () => selectIsland(tr.dataset.id));
+}
+$('#q').addEventListener('input', () => st.stats && drawTable()); $('#atFilter').addEventListener('change', () => st.stats && drawTable());
+$('#islSel').addEventListener('change', e => e.target.value && selectIsland(e.target.value));
+['cmpSel', 'ilVar'].forEach(id => $('#' + id).addEventListener('change', () => st.sel && drawIsland()));
+function selectIsland(id) {
+  st.sel = id; const i = st.islands.find(x => x.id === id); if (!i) return; $('#islSel').value = id;
+  st.islands.forEach(x => x._pl && x._pl.setStyle(x.id === id ? { color: '#ff7a2f', weight: 3 } : { color: '#7ce8d7', weight: 1 }));
+  const b = L.latLngBounds(i.rings.flatMap(r => r.map(([x, y]) => [y, x]))); map.flyToBounds(b.pad(2.5), { maxZoom: 14, duration: .8 });
+  if (!st.stats) return; drawIsland(); showTab('island'); drawTable();
+}
+function drawIsland() {
+  const i = st.islands.find(x => x.id === st.sel); if (!i) return; $('#ilEmpty').hidden = true; $('#il').hidden = false;
+  const key = $('#ilVar').value, unit = { sol: 'SOL', mean: 'nW/cm²/sr', max: 'nW/cm²/sr', lit: 'km²' }[key];
+  const [lab, v] = series(i.id, key), last = v.length - 1, first = v.findIndex(x => x != null);
+  $('#ilK').textContent = `${i.atoll} · ${fmt(i.area, 1)} ha`; $('#ilT').textContent = i.name;
+  $('#ilS').textContent = `${i.lat.toFixed(4)}° N, ${i.lon.toFixed(4)}° E${i.shared ? ' · smaller than a pixel and close to a brighter island: values come from the nearest pixel and are shared' : ''}`;
+  const sol = series(i.id)[1], a = sol[first], b = sol[last];
+  $('#ilBig').innerHTML = `${fmt(b, 0)}<small>SOL</small>`;
+  $('#ilCap').textContent = `Sum of lights in ${lab[last]}. ${a > 1 ? sfmt(100 * (b / a - 1), 0) + ' % since ' + lab[first] : b > 5 ? 'Newly lit since ' + lab[first] : 'Dark at the start'}.`;
+  const rankNow = st.islands.map(x => valAt(x.id, lab[last]) || 0).filter(x => x > (b || 0)).length + 1;
+  $('#ilSide').innerHTML = `<b>#${rankNow}</b>of ${st.islands.length} islands`;
+  $('#ilFacts').innerHTML = [['Mean radiance', `${fmt(valAt(i.id, lab[last], 'mean'), 1)}<small>nW/cm²/sr</small>`], ['Brightest pixel', `${fmt(valAt(i.id, lab[last], 'max'), 1)}<small>nW/cm²/sr</small>`], ['Lit area', `${fmt(valAt(i.id, lab[last], 'lit'), 2)}<small>km²</small>`], ['Light per ha', `${fmt(b / Math.max(i.area, 1), 2)}<small>SOL/ha</small>`], ['Highest', `${fmt(S.max(sol), 0)}<small>${lab[sol.indexOf(S.max(sol))]}</small>`], ['Clear coverage', `${fmt(100 * S.mean(st.stats.s[i.id].cov), 0)}<small>%</small>`]].map(([x, y]) => `<div><dt>${x}</dt><dd>${y}</dd></div>`).join('');
+  const sets = [{ label: i.name, data: v, borderColor: '#f2d675', backgroundColor: 'rgba(242,214,117,.15)', fill: 'origin', borderWidth: 2.4, pointRadius: lab.length < 30 ? 3 : 0 }];
+  if (lab.length > 24) sets.push({ label: '12-step mean', data: S.roll(v, 12), borderColor: '#fff', borderWidth: 1.6, borderDash: [4, 3] });
+  const c = $('#cmpSel').value; if (c && c !== i.id) { const j = st.islands.find(x => x.id === c); sets.push({ label: j.name, data: series(c, key)[1], borderColor: '#7ce8d7', borderWidth: 2.2, pointRadius: lab.length < 30 ? 3 : 0 }); }
+  U.chart('cIl', { type: 'line', data: { labels: lab, datasets: sets }, options: { scales: { x: U.axis('', { ticks: { maxTicksLimit: 10, color: '#9cc2ca' } }), y: U.axis(unit, { min: 0 }) } } });
+  const ds = st.stats.dates, raw = st.stats.s[i.id].sol;
+  const mo = U.MONTHS.map((_, m) => { const vals = ds.map((d, t) => d.length === 7 && +d.slice(5) - 1 === m ? raw[t] : null).filter(x => x != null); return vals.length ? S.mean(vals) : null; });
+  U.chart('cSeas', { type: 'bar', data: { labels: U.MONTHS, datasets: [{ label: 'Mean SOL', data: mo, backgroundColor: U.MONTHS.map((_, m) => U.season(m) === 'NE' ? '#f2d675' : U.season(m) === 'SW' ? '#6fb7ff' : '#7ce8d7'), borderRadius: 3 }] }, options: { plugins: { legend: { display: false } }, scales: { x: U.axis(''), y: U.axis('SOL') } } });
+  const ranks = lab.map(d => { const me = valAt(i.id, d) || 0; return st.islands.filter(x => (valAt(x.id, d) || 0) > me).length + 1; });
+  U.chart('cRank', { type: 'line', data: { labels: lab, datasets: [{ label: 'Rank', data: ranks, borderColor: '#b9a6f2', borderWidth: 2.2, stepped: true }] }, options: { plugins: { legend: { display: false } }, scales: { x: U.axis('', { ticks: { maxTicksLimit: 10, color: '#9cc2ca' } }), y: U.axis('rank (1 = brightest)', { reverse: true, min: 1 }) } } });
+}
+function drawAtolls() {
+  const lab = labels(), ats = [...new Set(st.islands.map(i => i.atoll))];
+  const tot = a => lab.map((_, t) => st.islands.filter(i => i.atoll === a).reduce((s, i) => s + (series(i.id)[1][t] || 0), 0));
+  const T = Object.fromEntries(ats.map(a => [a, tot(a)])); const last = lab.length - 1;
+  const order = ats.slice().sort((a, b) => T[b][last] - T[a][last]);
+  $('#atSub').textContent = lab[last];
+  U.chart('cAt', { type: 'bar', data: { labels: order, datasets: [{ label: lab[0], data: order.map(a => T[a][0]), backgroundColor: 'rgba(165,197,208,.55)', borderRadius: 3 }, { label: lab[last], data: order.map(a => T[a][last]), backgroundColor: '#f2d675', borderRadius: 3 }] }, options: { indexAxis: 'y', scales: { y: U.axis('', { ticks: { autoSkip: false, font: { size: 10 }, color: '#9cc2ca' } }), x: U.axis('SOL') } } });
+  const natT = lab.map((_, t) => ats.reduce((s, a) => s + T[a][t], 0));
+  U.chart('cAtT', { type: 'line', data: { labels: lab, datasets: order.slice(0, 8).map((a, k) => ({ label: a, data: T[a].map((x, t) => natT[t] ? 100 * x / natT[t] : null), borderColor: U.PAL[k % U.PAL.length], borderWidth: 1.8 })) }, options: { scales: { x: U.axis('', { ticks: { maxTicksLimit: 10, color: '#9cc2ca' } }), y: U.axis('% of national light') } } });
+  $('#tAt').innerHTML = '<tr><th>Atoll</th><th class="n">Islands</th><th class="n">Lit</th><th class="n">SOL</th><th class="n">Change</th></tr>' + order.map(a => { const isl = st.islands.filter(i => i.atoll === a); return `<tr><td>${U.esc(a)}</td><td class="n">${isl.length}</td><td class="n">${isl.filter(i => (valAt(i.id, lab[last]) || 0) > 5).length}</td><td class="n">${fmt(T[a][last], 0)}</td><td class="n">${T[a][0] > 1 ? sfmt(100 * (T[a][last] / T[a][0] - 1), 0) + ' %' : '–'}</td></tr>`; }).join('');
+}
+function drawChange() {
+  const A = $('#cA').value, B = $('#cB').value; if (!A || !B) return;
+  const rows = st.islands.map(i => ({ i, a: valAt(i.id, A) || 0, b: valAt(i.id, B) || 0 })).map(r => ({ ...r, d: r.b - r.a }));
+  const ta = S.sum(rows.map(r => r.a)), tb = S.sum(rows.map(r => r.b));
+  $('#chBig').innerHTML = `${sfmt(ta ? 100 * (tb / ta - 1) : NaN, 0)}<small>%</small>`;
+  $('#chCap').textContent = `National sum of lights ${A} → ${B}: ${fmt(ta, 0)} → ${fmt(tb, 0)}.`;
+  const nw = rows.filter(r => r.a < 2 && r.b >= 10).sort((x, y) => y.b - x.b);
+  $('#chSide').innerHTML = `<b>${nw.length}</b>newly lit<br><b style="margin-top:8px">${rows.filter(r => r.a >= 10 && r.b < 2).length}</b>went dark`;
+  $('#tNew').innerHTML = nw.length ? '<tr><th>Island</th><th>Atoll</th><th class="n">SOL ' + B + '</th></tr>' + nw.slice(0, 40).map(r => `<tr class="c" data-id="${r.i.id}"><td>${U.esc(r.i.name)}</td><td>${U.esc(r.i.atoll)}</td><td class="n">${fmt(r.b, 0)}</td></tr>`).join('') : '<tr><td style="color:#9cc2ca">No island went from dark to lit between these dates.</td></tr>';
+  $$('#tNew tr.c').forEach(tr => tr.onclick = () => selectIsland(tr.dataset.id));
+  const g = rows.slice().sort((x, y) => y.d - x.d), sel = g.slice(0, 10).concat(g.slice(-6).reverse());
+  U.chart('cGL', { type: 'bar', data: { labels: sel.map(r => r.i.name), datasets: [{ label: 'Change in SOL', data: sel.map(r => r.d), backgroundColor: sel.map(r => r.d >= 0 ? '#f2d675' : '#6fb7ff'), borderRadius: 3 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, onClick: (e, el) => el.length && selectIsland(sel[el[0].index].i.id), scales: { y: U.axis('', { ticks: { autoSkip: false, font: { size: 10 }, color: '#9cc2ca' } }), x: U.axis('SOL change') } } });
+}
+/* ------------------------------------------------------------ downloads */
+const need = () => { if (!st.stats) { U.toast('Measure first', true); return false; } return true; };
+$('#dlWide').addEventListener('click', () => { if (!need()) return; const ds = st.stats.dates; U.csv('alhi_sol_wide.csv', [['island_id', 'island', 'atoll', 'lat', 'lon', 'area_ha', ...ds], ...st.islands.map(i => [i.id, i.name, i.atoll, i.lat, i.lon, i.area, ...st.stats.s[i.id].sol])]); });
+$('#dlLong').addEventListener('click', () => { if (!need()) return; const rows = [['island_id', 'island', 'atoll', 'date', 'sol', 'mean_rad', 'max_rad', 'lit_km2', 'clear_fraction']]; st.islands.forEach(i => { const s = st.stats.s[i.id]; st.stats.dates.forEach((d, t) => rows.push([i.id, i.name, i.atoll, d, s.sol[t], s.mean[t], s.max[t], s.lit[t], s.cov[t]])); }); U.csv('alhi_stats_long.csv', rows); });
+$('#dlGeo').addEventListener('click', () => { if (!need()) return; const d = st.stats.dates[st.stats.dates.length - 1], t = st.stats.dates.length - 1; U.download('alhi_islands.geojson', JSON.stringify({ type: 'FeatureCollection', features: st.islands.map(i => ({ type: 'Feature', properties: { island_id: i.id, island_name: i.name, atoll: i.atoll, area_ha: +i.area.toFixed(2), date: d, sol: st.stats.s[i.id].sol[t], mean_rad: st.stats.s[i.id].mean[t], max_rad: st.stats.s[i.id].max[t] }, geometry: { type: 'MultiPolygon', coordinates: i.rings.map(r => [r]) } })) }), 'application/geo+json'); });
+$('#dlPng').addEventListener('click', () => { if (!st.lastCanvas) return U.toast('Show a radiance map first', true); const c = st.lastCanvas, o = document.createElement('canvas'); o.width = c.width * 2; o.height = c.height * 2; const g = o.getContext('2d'); g.fillStyle = '#05070f'; g.fillRect(0, 0, o.width, o.height); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height); o.toBlob(b => U.download(`alhi_${$('#dateSel').value}.png`, b)); });
+$('#dlData').addEventListener('click', () => {
+  if (!need()) return;
+  const D = { source: 'browser upload', islandSource: $('#islInfo').textContent.slice(0, 80), updated: new Date().toISOString().slice(0, 10), settings: st.stats.settings, dates: st.stats.dates, islands: st.islands.map(i => ({ id: i.id, name: i.name, atoll: i.atoll, area: +i.area.toFixed(2), lat: +i.lat.toFixed(5), lon: +i.lon.toFixed(5), rings: i.rings.map(r => r.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)])), shared: !!i.shared, unnamed: !!i.unnamed })), stats: st.stats.s, rasters: {} };
+  U.download('alhi_data.js', 'window.ALHI = ' + JSON.stringify(D) + ';\n', 'application/javascript');
+});
+U.about($('#aboutBtn'), `<h2>alhi. Night lights of every island</h2>
+<p>alhi ("light") measures how brightly each island of the Maldives shines at night, from the VIIRS Day/Night Band on the Suomi NPP and NOAA-20 satellites. Night light tracks electricity use, population, tourism and construction, so it is a quick way to see where islands are growing, where new resorts and industrial islands appear, and how events such as COVID-19 lockdowns showed up.</p>
+<h3>How it is measured</h3><ul>
+<li>Island outlines come from GADM 4.1 (each polygon of the Maldives layer is one island), with names added from OpenStreetMap.</li>
+<li>VIIRS pixels are about 460 m wide, larger than many islands, and light spreads into the lagoon. So each island collects the pixels within a set distance (default 0.5 km); a pixel near two islands goes to the nearest. Islands too small to own a pixel take the value of the nearest pixel and are marked as sharing it.</li>
+<li><b>Sum of lights (SOL)</b> adds up the radiance (nW/cm²/sr) of the island's pixels after removing a background level. It is the standard measure of total light. Also reported: mean radiance, brightest pixel and lit area. If clouds hide some pixels in a month, the sum is scaled up to the island's full set of pixels.</li></ul>
+<h3>Data</h3><ul><li><b>Automatic:</b> the alhi_update.py script downloads NASA Black Marble VNP46A3 monthly (or VNP46A4 yearly) composites, which are corrected for moonlight and the atmosphere, with a free NASA Earthdata login, and writes data/alhi_data.js. Run it monthly, like the raalhu. pipeline.</li><li><b>By hand:</b> drop GeoTIFFs from the Earth Observation Group (eogdata.mines.edu, free account) or Black Marble into the page.</li></ul>
+<div class="callout" style="padding:12px 14px;border-radius:12px;margin-top:14px">Night light is not a census. Bright fishing fleets, gas flares from ships, moonlit clouds and the sensor's coarse pixels all add noise, and brightness saturates over the brightest parts of Malé. Use it for trends and comparisons rather than exact numbers.</div>`);
+</script>
+</body>
+</html>
